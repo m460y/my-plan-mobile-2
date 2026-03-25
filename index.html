@@ -1821,5 +1821,58 @@ renderAll();
   const todayMeals = getMealsForDay(today());
   console.log('Сегодняшнее меню с временами:', todayMeals.map(m => ({name: m.t, time: m.time})));
 </script>
+   <!-- Тестовая кнопка уведомлений -->
+<div style="position:fixed; bottom:100px; right:20px; z-index:99999;">
+  <button id="testNotifyBtn" style="background:#2E75B6; color:white; border:none; border-radius:50px; padding:12px 20px; font-size:14px; font-weight:bold; box-shadow:0 4px 12px rgba(0,0,0,0.3); cursor:pointer;">
+    🔔 ТЕСТ УВЕДОМЛЕНИЯ
+  </button>
+</div>
+
+<script>
+  (function() {
+    const btn = document.getElementById('testNotifyBtn');
+    if (!btn) {
+      console.error('Кнопка не найдена');
+      return;
+    }
+    
+    console.log('Тестовая кнопка найдена, статус уведомлений:', Notification.permission);
+    
+    btn.onclick = function() {
+      console.log('Кнопка нажата');
+      
+      if (!("Notification" in window)) {
+        alert("Ваш браузер не поддерживает уведомления");
+        return;
+      }
+      
+      if (Notification.permission === "granted") {
+        new Notification("🔔 Тест уведомления", {
+          body: "Если вы это видите — уведомления работают!"
+        });
+        console.log('Уведомление отправлено');
+      } 
+      else if (Notification.permission === "default") {
+        Notification.requestPermission().then(function(perm) {
+          console.log('Разрешение:', perm);
+          if (perm === "granted") {
+            new Notification("✅ Разрешение получено", {
+              body: "Теперь уведомления будут приходить"
+            });
+            // Проверяем уведомления о еде
+            if (typeof checkMealTimeBySchedule === 'function') {
+              checkMealTimeBySchedule();
+            }
+          } else {
+            alert("Разрешение не получено. Нажмите на 🔒 в адресной строке и разрешите уведомления.");
+          }
+        });
+      } 
+      else {
+        alert("Уведомления запрещены. Нажмите на 🔒 в адресной строке → Уведомления → Разрешить");
+      }
+    };
+  })();
+</script>
 </body>
 </html>
