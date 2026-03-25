@@ -1,0 +1,1825 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>План дня</title>
+<style>
+/* ═══════════════════════════════════════════════════════════════
+   THEMES
+═══════════════════════════════════════════════════════════════ */
+:root {
+  --bg:        #0a0a12;
+  --bg2:       #12121e;
+  --bg3:       #1a1a2a;
+  --surface:   rgba(255,255,255,.05);
+  --border:    rgba(255,255,255,.09);
+  --accent:    #2E75B6;
+  --accent2:   #1D9E75;
+  --accent3:   #E67E22;
+  --text:      #FFFFFF;
+  --text2:     rgba(255,255,255,.6);
+  --text3:     rgba(255,255,255,.35);
+  --warn:      #E67E22;
+  --success:   #1D9E75;
+  --r:         14px;
+  --rsm:       10px;
+  --nav-h:     64px;
+  --header-h:  56px;
+}
+body.theme-dark   { --bg:#0a0a12; --bg2:#12121e; --bg3:#1a1a2a; --text:#fff; --text2:rgba(255,255,255,.6); --text3:rgba(255,255,255,.32); --surface:rgba(255,255,255,.05); --border:rgba(255,255,255,.09); }
+body.theme-light  { --bg:#F0F2F8; --bg2:#FFFFFF; --bg3:#E8EAF0; --text:#1a1a2e; --text2:rgba(0,0,0,.6); --text3:rgba(0,0,0,.38); --surface:rgba(0,0,0,.04); --border:rgba(0,0,0,.1); --accent:#2563EB; }
+body.theme-mint   { --bg:#071a12; --bg2:#0d2018; --bg3:#132b1e; --text:#e8faf2; --text2:rgba(232,250,242,.6); --text3:rgba(232,250,242,.35); --surface:rgba(29,158,117,.08); --border:rgba(29,158,117,.2); --accent:#1D9E75; --accent2:#27AE60; }
+body.theme-coal   { --bg:#060606; --bg2:#111111; --bg3:#1a1a1a; --text:#f0f0f0; --text2:rgba(240,240,240,.55); --text3:rgba(240,240,240,.3); --surface:rgba(255,255,255,.04); --border:rgba(255,255,255,.1); --accent:#BDBDBD; --accent2:#888; }
+body.theme-sunset { --bg:#120a04; --bg2:#1e1008; --bg3:#2a180a; --text:#fff6ee; --text2:rgba(255,246,238,.6); --text3:rgba(255,246,238,.35); --surface:rgba(230,126,34,.07); --border:rgba(230,126,34,.18); --accent:#E67E22; --accent2:#E74C3C; }
+
+/* ═══════════════════════════════════════════════════════════════
+   BASE
+═══════════════════════════════════════════════════════════════ */
+*,*::before,*::after { box-sizing:border-box; margin:0; padding:0; -webkit-tap-highlight-color:transparent; }
+html,body { height:100%; overflow:hidden; background:var(--bg); color:var(--text); font-family:'Segoe UI','SF Pro Display',-apple-system,sans-serif; font-size:15px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   LAYOUT
+═══════════════════════════════════════════════════════════════ */
+#app { display:flex; flex-direction:column; height:100%; }
+
+/* Header */
+.app-header {
+  height:var(--header-h); flex-shrink:0;
+  display:flex; align-items:center; justify-content:space-between;
+  padding:0 16px;
+  background:var(--bg2);
+  border-bottom:0.5px solid var(--border);
+  z-index:50;
+}
+.hdr-date-btn { background:none; border:none; color:var(--text); font-size:17px; font-weight:600; cursor:pointer; font-family:inherit; letter-spacing:-.3px; }
+.hdr-right { display:flex; align-items:center; gap:8px; }
+.hdr-wd { font-size:12px; color:var(--text3); }
+.mode-pill { font-size:10px; font-weight:600; padding:3px 10px; border-radius:12px; border:0.5px solid; }
+.mode-pill.gym   { background:rgba(46,117,182,.15); border-color:rgba(46,117,182,.35); color:#85B7EB; }
+.mode-pill.shift { background:rgba(230,126,34,.15); border-color:rgba(230,126,34,.35); color:#EF9F27; }
+.live-dot { width:6px; height:6px; border-radius:50%; background:var(--success); animation:pulse 2s infinite; }
+.hdr-time { font-size:15px; font-weight:300; color:var(--text3); font-variant-numeric:tabular-nums; }
+.icon-btn { width:32px; height:32px; border-radius:9px; background:var(--surface); border:0.5px solid var(--border); color:var(--text2); font-size:15px; display:flex; align-items:center; justify-content:center; cursor:pointer; transition:all .15s; }
+.icon-btn:active { transform:scale(.93); }
+.icon-btn.on { background:rgba(46,117,182,.2); border-color:rgba(46,117,182,.4); color:#85B7EB; }
+
+/* Week strip */
+.week-strip { flex-shrink:0; display:grid; grid-template-columns:repeat(7,1fr); gap:3px; padding:8px 12px 6px; background:var(--bg2); border-bottom:0.5px solid var(--border); }
+.dp { border-radius:8px; padding:5px 2px; text-align:center; border:0.5px solid var(--border); background:transparent; cursor:pointer; transition:all .15s; }
+.dp.gym   { border-color:rgba(29,158,117,.4); background:rgba(29,158,117,.05); }
+.dp.shift-day { border-color:rgba(230,126,34,.35); background:rgba(230,126,34,.04); }
+.dp.cur   { background:rgba(46,117,182,.25); border-color:rgba(46,117,182,.6); }
+.dp .dn   { font-size:8px; color:var(--text3); font-weight:500; text-transform:uppercase; }
+.dp .dd   { font-size:12px; font-weight:600; color:var(--text2); margin:1px 0; }
+.dp .dt   { font-size:8px; color:var(--success); font-weight:600; min-height:10px; }
+.dp.cur .dn,.dp.cur .dd { color:var(--text); }
+
+/* Main scroll area */
+.main-scroll { flex:1; overflow-y:auto; -webkit-overflow-scrolling:touch; padding:12px 12px calc(var(--nav-h) + 12px); }
+.main-scroll::-webkit-scrollbar { display:none; }
+
+/* Bottom nav */
+.bottom-nav {
+  height:var(--nav-h); flex-shrink:0;
+  position:fixed; bottom:0; left:0; right:0;
+  background:var(--bg2);
+  border-top:0.5px solid var(--border);
+  display:grid; grid-template-columns:repeat(5,1fr);
+  z-index:50;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.nav-item { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; cursor:pointer; transition:all .15s; }
+.nav-item:active { transform:scale(.9); }
+.nav-icon { font-size:20px; line-height:1; }
+.nav-lbl  { font-size:9px; color:var(--text3); font-weight:500; }
+.nav-item.on .nav-lbl { color:var(--accent); }
+.nav-item.on .nav-icon { filter:drop-shadow(0 0 4px var(--accent)); }
+
+/* ═══════════════════════════════════════════════════════════════
+   CARDS
+═══════════════════════════════════════════════════════════════ */
+.card { background:var(--bg2); border:0.5px solid var(--border); border-radius:var(--r); padding:14px 15px; margin-bottom:10px; }
+.card-lbl { font-size:10px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; }
+.card-title { font-size:15px; font-weight:600; color:var(--text); margin-bottom:4px; }
+
+/* Train card */
+.train-card { border-left:3px solid var(--tc,var(--accent)); padding-left:13px; cursor:pointer; }
+.train-card:active { background:var(--bg3); }
+.train-muscles { display:flex; flex-wrap:wrap; gap:4px; margin:6px 0; }
+.mtag { font-size:10px; padding:2px 8px; border-radius:6px; background:var(--surface); color:var(--text2); border:0.5px solid var(--border); }
+.ex-row { display:flex; align-items:center; gap:7px; padding:5px 0; border-bottom:0.5px solid var(--border); font-size:13px; color:var(--text2); }
+.ex-row:last-child { border-bottom:none; }
+.ex-dot { width:4px; height:4px; border-radius:50%; background:var(--tc,var(--accent)); flex-shrink:0; }
+.ex-sets { margin-left:auto; font-size:11px; color:var(--text3); }
+.card-hint { font-size:11px; color:var(--text3); margin-top:8px; display:flex; align-items:center; gap:4px; }
+
+/* Meals */
+.meal-grid { display:grid; grid-template-columns:1fr 1fr; gap:6px; }
+.meal-card { background:var(--bg3); border:0.5px solid var(--border); border-radius:var(--rsm); padding:10px 11px; cursor:pointer; transition:all .15s; position:relative; }
+.meal-card:active { transform:scale(.97); }
+.meal-card.active { border-color:var(--accent); background:rgba(46,117,182,.1); }
+.meal-time { font-size:9px; font-weight:600; color:var(--text3); text-transform:uppercase; margin-bottom:3px; }
+.meal-food { font-size:12px; color:var(--text2); line-height:1.4; margin-bottom:4px; }
+.meal-kcal { font-size:10px; color:var(--text3); }
+.macros-row { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-top:10px; }
+.mac-box { background:var(--bg3); border-radius:8px; padding:7px 4px; text-align:center; border:0.5px solid var(--border); }
+.mac-val { font-size:13px; font-weight:600; color:var(--text); }
+.mac-lbl { font-size:9px; color:var(--text3); margin-top:1px; text-transform:uppercase; }
+
+/* Goals chips */
+.goals-wrap { display:flex; flex-wrap:wrap; gap:6px; }
+.gchip { display:flex; align-items:center; gap:5px; font-size:11px; padding:6px 12px; border-radius:20px; border:0.5px solid var(--border); background:var(--surface); color:var(--text2); cursor:pointer; user-select:none; transition:all .15s; }
+.gchip:active { transform:scale(.95); }
+.gchip.done { background:rgba(29,158,117,.15); border-color:rgba(29,158,117,.35); color:#5DCAA5; }
+.gchip.weekly { border-color:rgba(201,162,39,.35); background:rgba(201,162,39,.08); color:rgba(250,220,100,.8); }
+.gchip.weekly.done { background:rgba(29,158,117,.15); border-color:rgba(29,158,117,.35); color:#5DCAA5; }
+
+/* Tasks */
+.task-item { display:flex; align-items:flex-start; gap:10px; padding:9px 0; border-bottom:0.5px solid var(--border); }
+.task-item:last-child { border-bottom:none; }
+.task-dot { width:8px; height:8px; border-radius:50%; flex-shrink:0; margin-top:4px; }
+.task-name { font-size:13px; color:var(--text); font-weight:500; }
+.task-meta { font-size:11px; color:var(--text3); margin-top:2px; }
+
+/* Shop tags */
+.shop-tag { font-size:11px; padding:4px 10px; border-radius:8px; background:rgba(201,162,39,.1); border:0.5px solid rgba(201,162,39,.25); color:rgba(250,238,218,.75); }
+
+/* Tip rows */
+.tip-row { display:flex; gap:8px; align-items:flex-start; margin-bottom:8px; }
+.tip-row:last-child { margin-bottom:0; }
+.tip-i { font-size:14px; flex-shrink:0; }
+.tip-t { font-size:13px; color:var(--text2); line-height:1.55; }
+
+/* Rest card */
+.rest-card { text-align:center; padding:20px 15px; }
+.rest-title { font-size:16px; font-weight:600; color:var(--text2); margin-bottom:5px; }
+.rest-sub   { font-size:12px; color:var(--text3); line-height:1.6; }
+
+/* Divider */
+.div { height:0.5px; background:var(--border); margin:4px 0 12px; }
+
+/* ═══════════════════════════════════════════════════════════════
+   BOTTOM SHEET (modal)
+═══════════════════════════════════════════════════════════════ */
+.sheet-overlay { position:fixed; inset:0; background:rgba(0,0,0,.65); backdrop-filter:blur(8px); z-index:100; opacity:0; pointer-events:none; transition:opacity .25s; }
+.sheet-overlay.open { opacity:1; pointer-events:all; }
+.bottom-sheet {
+  position:fixed; left:0; right:0; bottom:0;
+  background:var(--bg2); border-radius:18px 18px 0 0;
+  border-top:0.5px solid var(--border);
+  z-index:101;
+  transform:translateY(100%);
+  transition:transform .32s cubic-bezier(.4,0,.2,1);
+  max-height:90vh; display:flex; flex-direction:column;
+  padding-bottom:env(safe-area-inset-bottom);
+}
+.bottom-sheet.open { transform:translateY(0); }
+.sheet-handle { width:36px; height:4px; border-radius:2px; background:var(--border); margin:10px auto 0; flex-shrink:0; }
+.sheet-header { padding:14px 18px 12px; border-bottom:0.5px solid var(--border); display:flex; align-items:center; justify-content:space-between; flex-shrink:0; }
+.sheet-title { font-size:16px; font-weight:600; color:var(--text); }
+.sheet-close { width:26px; height:26px; border-radius:50%; background:var(--surface); border:0.5px solid var(--border); color:var(--text2); font-size:13px; display:flex; align-items:center; justify-content:center; cursor:pointer; }
+.sheet-body { overflow-y:auto; -webkit-overflow-scrolling:touch; flex:1; padding:14px 18px 20px; }
+.sheet-body::-webkit-scrollbar { display:none; }
+
+/* Training sheet tabs */
+.sheet-tabs { display:flex; gap:5px; margin-bottom:14px; border-bottom:0.5px solid var(--border); padding-bottom:10px; }
+.sheet-tab { font-size:12px; padding:5px 13px; border-radius:8px; border:0.5px solid var(--border); background:var(--surface); color:var(--text2); cursor:pointer; font-family:inherit; transition:all .15s; }
+.sheet-tab.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+
+/* Exercise nav in sheet */
+.ex-nav-list { display:flex; flex-direction:column; gap:5px; margin-bottom:12px; }
+.ex-nav-item { display:flex; align-items:center; gap:8px; padding:9px 12px; border-radius:9px; border:0.5px solid var(--border); background:var(--surface); cursor:pointer; font-size:13px; color:var(--text2); transition:all .15s; }
+.ex-nav-item.on { background:rgba(46,117,182,.15); border-color:rgba(46,117,182,.4); color:var(--text); }
+.ex-nav-num { width:22px; height:22px; border-radius:50%; background:rgba(255,255,255,.1); font-size:10px; font-weight:700; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+
+/* Exercise detail */
+.ex-detail { background:var(--bg3); border-radius:var(--rsm); padding:13px 14px; margin-bottom:10px; }
+.ex-detail-name { font-size:14px; font-weight:600; color:var(--text); margin-bottom:4px; }
+.ex-schema-pill { font-size:11px; color:var(--accent); font-weight:600; margin-bottom:10px; }
+.block-lbl { font-size:10px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.08em; margin-bottom:6px; margin-top:10px; }
+.tech-list { font-size:12.5px; color:var(--text2); line-height:1.7; }
+.tech-list li { margin-left:14px; margin-bottom:3px; }
+.sets-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
+.set-box { background:var(--surface); border-radius:8px; padding:8px 5px; text-align:center; border:0.5px solid var(--border); }
+.set-val { font-size:13px; font-weight:600; color:var(--text); }
+.set-lbl { font-size:9px; color:var(--text3); margin-top:1px; text-transform:uppercase; }
+.warn-box { background:rgba(230,126,34,.1); border:0.5px solid rgba(230,126,34,.28); border-radius:8px; padding:9px 11px; font-size:12px; color:rgba(250,200,100,.85); line-height:1.6; margin-top:8px; }
+.tip-box  { background:rgba(201,162,39,.08); border:0.5px solid rgba(201,162,39,.2); border-radius:8px; padding:8px 10px; font-size:12px; color:rgba(250,220,100,.8); line-height:1.6; margin-top:8px; }
+.alts-wrap { display:flex; flex-wrap:wrap; gap:5px; }
+.alt-tag { font-size:11px; padding:3px 9px; border-radius:7px; background:var(--surface); border:0.5px solid var(--border); color:var(--text2); }
+
+/* WC items (warmup/cooldown) */
+.wc-list { display:flex; flex-direction:column; gap:7px; }
+.wc-item { display:flex; gap:10px; padding:9px 11px; background:var(--surface); border-radius:9px; border:0.5px solid var(--border); }
+.wc-num { width:22px; height:22px; border-radius:50%; display:flex; align-items:center; justify-content:center; font-size:10px; font-weight:700; flex-shrink:0; }
+.wc-warm .wc-num { background:rgba(241,196,15,.15); color:#F1C40F; }
+.wc-cool .wc-num { background:rgba(46,117,182,.15); color:#85B7EB; }
+.wc-name { font-size:13px; font-weight:500; color:var(--text); margin-bottom:3px; }
+.wc-desc { font-size:12px; color:var(--text2); line-height:1.5; }
+.wc-note { margin-top:10px; padding:10px 12px; border-radius:9px; font-size:12px; line-height:1.6; }
+
+/* Meal detail sheet */
+.bju-row { display:grid; grid-template-columns:repeat(5,1fr); gap:5px; margin-bottom:12px; }
+.bju-box { background:var(--surface); border-radius:8px; padding:7px 4px; text-align:center; border:0.5px solid var(--border); }
+.bju-v { font-size:13px; font-weight:600; color:var(--text); }
+.bju-l { font-size:9px; color:var(--text3); margin-top:2px; text-transform:uppercase; }
+.recipe-list { font-size:13px; color:var(--text2); line-height:1.7; }
+.recipe-list li { margin-left:14px; margin-bottom:3px; }
+.alt-row { display:flex; flex-wrap:wrap; gap:5px; }
+
+/* Calendar sheet */
+.cal-wds { display:grid; grid-template-columns:repeat(7,1fr); gap:2px; margin-bottom:5px; }
+.cal-wd { font-size:9px; font-weight:600; color:var(--text3); text-align:center; padding:3px 0; }
+.cal-days-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+.cd { aspect-ratio:1; border-radius:7px; display:flex; flex-direction:column; align-items:center; justify-content:center; font-size:12px; cursor:pointer; position:relative; color:var(--text2); border:0.5px solid transparent; transition:all .15s; }
+.cd:active { transform:scale(.9); }
+.cd.om  { color:var(--text3); }
+.cd.td  { font-weight:700; color:var(--text); }
+.cd.td::after { content:''; position:absolute; bottom:2px; width:4px; height:4px; border-radius:50%; background:var(--accent); }
+.cd.gym-d { color:#5DCAA5; font-weight:600; }
+.cd.gym-d::before { content:''; position:absolute; top:2px; width:4px; height:4px; border-radius:50%; background:#1D9E75; }
+.cd.sel { background:rgba(46,117,182,.28); border-color:rgba(46,117,182,.6); color:var(--text); }
+.cd.shift-s { background:rgba(230,126,34,.2); border-color:rgba(230,126,34,.45); color:#EF9F27; font-weight:600; }
+.cd.shift-e { background:rgba(192,57,43,.18); border-color:rgba(192,57,43,.4); color:#E74C3C; font-weight:600; }
+.cd.in-sh   { background:rgba(230,126,34,.07); }
+.cd-tasks { display:flex; gap:2px; justify-content:center; position:absolute; bottom:2px; }
+.cd-tdot  { width:3px; height:3px; border-radius:50%; background:rgba(201,162,39,.8); }
+.cal-leg { margin-top:12px; display:flex; flex-direction:column; gap:6px; }
+.cal-lr  { display:flex; align-items:center; gap:7px; font-size:11px; color:var(--text2); }
+.cal-ld  { width:8px; height:8px; border-radius:50%; flex-shrink:0; }
+
+/* Checklist sheet */
+.cl-field-row { display:flex; align-items:center; gap:10px; margin-bottom:10px; }
+.cl-field-lbl { font-size:13px; color:var(--text2); min-width:110px; }
+.cl-inp { flex:1; background:var(--surface); border:0.5px solid var(--border); border-radius:9px; padding:9px 12px; color:var(--text); font-size:14px; font-family:inherit; outline:none; }
+.cl-inp:focus { border-color:var(--accent); }
+.cl-inp::placeholder { color:var(--text3); }
+.cl-hist-row { display:flex; gap:8px; padding:8px 10px; background:var(--surface); border-radius:9px; margin-bottom:5px; font-size:12px; border:0.5px solid var(--border); }
+.cl-hist-date { color:var(--text3); min-width:72px; flex-shrink:0; }
+.cl-hist-vals { display:flex; gap:8px; flex-wrap:wrap; }
+.cl-hist-val  { color:var(--text2); }
+
+/* Progress sheet */
+.prog-day-tabs { display:flex; gap:4px; margin-bottom:12px; overflow-x:auto; padding-bottom:4px; }
+.prog-day-tabs::-webkit-scrollbar { display:none; }
+.prog-dtab { font-size:11px; padding:4px 12px; border-radius:7px; border:0.5px solid var(--border); background:var(--surface); color:var(--text3); cursor:pointer; font-family:inherit; white-space:nowrap; transition:all .15s; }
+.prog-dtab.on { border-color:var(--pd-col); background:rgba(0,0,0,.2); color:var(--pd-col); }
+.prog-ex { background:var(--surface); border:0.5px solid var(--border); border-radius:10px; padding:12px 13px; margin-bottom:10px; }
+.prog-ex-hdr { display:flex; align-items:baseline; gap:8px; margin-bottom:10px; }
+.prog-ex-name { font-size:13px; font-weight:500; color:var(--text); flex:1; padding-left:8px; border-left:3px solid var(--accent); }
+.prog-ex-schema { font-size:10px; color:var(--text3); }
+.prog-sets-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:7px; }
+.prog-set-col { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.prog-set-lbl { font-size:10px; color:var(--text3); text-transform:uppercase; }
+.prog-inp { width:100%; background:var(--bg3); border:0.5px solid var(--border); border-radius:8px; padding:7px 4px; text-align:center; color:var(--text); font-size:14px; font-family:inherit; outline:none; }
+.prog-inp:focus { border-color:var(--accent); }
+.prog-inp::placeholder { color:var(--text3); font-size:11px; }
+.prog-best { font-size:10px; color:rgba(29,158,117,.75); text-align:center; min-height:13px; margin-top:2px; }
+.prog-hist-item { display:flex; gap:10px; padding:8px 10px; background:var(--surface); border-radius:8px; margin-bottom:5px; border:0.5px solid var(--border); font-size:12px; }
+.prog-hist-date { color:var(--text3); min-width:75px; flex-shrink:0; }
+.prog-hist-sets { color:var(--text2); flex:1; }
+
+/* Settings sheet */
+.set-section { margin-bottom:18px; }
+.set-sec-lbl { font-size:10px; font-weight:600; color:var(--text3); text-transform:uppercase; letter-spacing:.08em; margin-bottom:8px; }
+.set-row { display:flex; gap:6px; flex-wrap:wrap; }
+.set-btn { font-size:13px; padding:7px 16px; border-radius:9px; border:0.5px solid var(--border); background:var(--surface); color:var(--text2); cursor:pointer; font-family:inherit; transition:all .15s; }
+.set-btn:active { transform:scale(.95); }
+.set-btn.on { background:var(--accent); border-color:var(--accent); color:#fff; }
+.theme-btn { width:36px; height:36px; border-radius:50%; border:2.5px solid transparent; cursor:pointer; transition:all .15s; flex-shrink:0; }
+.theme-btn.on { border-color:var(--text); transform:scale(1.12); }
+.slider-row { display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+.slider-lbl { font-size:12px; color:var(--text2); min-width:100px; }
+.sslider { flex:1; cursor:pointer; height:4px; accent-color:var(--accent); }
+.sslider-val { font-size:11px; color:var(--text3); min-width:32px; text-align:right; }
+
+/* Task add form */
+.task-form-inp { width:100%; background:var(--surface); border:0.5px solid var(--border); border-radius:9px; padding:10px 13px; color:var(--text); font-size:14px; font-family:inherit; outline:none; margin-bottom:10px; }
+.task-form-inp:focus { border-color:var(--accent); }
+textarea.task-form-inp { resize:vertical; min-height:70px; }
+
+/* Buttons */
+.btn-primary { padding:12px 22px; border-radius:11px; background:var(--accent); border:none; color:#fff; font-size:14px; font-weight:600; cursor:pointer; font-family:inherit; transition:opacity .15s; width:100%; }
+.btn-primary:active { opacity:.8; }
+.btn-secondary { padding:10px 18px; border-radius:11px; background:var(--surface); border:0.5px solid var(--border); color:var(--text2); font-size:13px; cursor:pointer; font-family:inherit; }
+
+/* ═══════════════════════════════════════════════════════════════
+   SCREENS
+═══════════════════════════════════════════════════════════════ */
+.screen { display:none; }
+.screen.active { display:block; }
+
+/* Countdown */
+.countdown-bar { background:var(--bg3); border-radius:10px; padding:8px 12px; margin-bottom:10px; display:flex; justify-content:space-between; align-items:center; font-size:12px; }
+.cd-bar-lbl { color:var(--text3); }
+.cd-bar-val { color:var(--accent); font-weight:600; }
+
+/* Shop tags wrap */
+.shop-wrap { display:flex; flex-wrap:wrap; gap:6px; }
+
+/* Animations */
+@keyframes slideUp   { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+@keyframes fadeIn    { from{opacity:0} to{opacity:1} }
+@keyframes pulse     { 0%,100%{opacity:1} 50%{opacity:.4} }
+@keyframes popIn     { 0%{opacity:0;transform:scale(.94)} 60%{transform:scale(1.02)} 100%{opacity:1;transform:scale(1)} }
+
+.screen.active > * { animation:slideUp .28s cubic-bezier(.4,0,.2,1); }
+.card { animation:fadeIn .2s ease; }
+</style>
+</head>
+<body class="theme-dark">
+<div id="app">
+
+  <!-- ── HEADER ── -->
+  <div class="app-header">
+    <div style="display:flex;align-items:center;gap:8px">
+      <button class="hdr-date-btn" id="hdr-date" onclick="openSheet('cal-sheet')"></button>
+      <span class="hdr-wd" id="hdr-wd"></span>
+      <span class="mode-pill gym" id="mode-pill">🏋 Зал</span>
+    </div>
+    <div class="hdr-right">
+      <div class="live-dot"></div>
+      <span class="hdr-time" id="hdr-time"></span>
+      <button class="icon-btn" onclick="openSheet('settings-sheet')">&#9881;</button>
+    </div>
+  </div>
+
+  <!-- ── WEEK STRIP ── -->
+  <div class="week-strip" id="week-strip"></div>
+
+  <!-- ── MAIN CONTENT ── -->
+  <div class="main-scroll" id="main-scroll">
+
+    <!-- Screen: Today -->
+    <div class="screen active" id="screen-today">
+      <div id="today-content"></div>
+    </div>
+
+    <!-- Screen: Nutrition -->
+    <div class="screen" id="screen-nutrition">
+      <div id="nutrition-content"></div>
+    </div>
+
+    <!-- Screen: Tasks -->
+    <div class="screen" id="screen-tasks">
+      <div id="tasks-content"></div>
+    </div>
+
+    <!-- Screen: Progress -->
+    <div class="screen" id="screen-progress">
+      <div id="progress-content"></div>
+    </div>
+
+    <!-- Screen: More -->
+    <div class="screen" id="screen-more">
+      <div id="more-content"></div>
+    </div>
+
+  </div>
+
+  <!-- ── BOTTOM NAV ── -->
+  <nav class="bottom-nav">
+    <div class="nav-item on" id="nav-today" onclick="switchScreen('today')">
+      <span class="nav-icon">📅</span>
+      <span class="nav-lbl">Сегодня</span>
+    </div>
+    <div class="nav-item" id="nav-nutrition" onclick="switchScreen('nutrition')">
+      <span class="nav-icon">🥗</span>
+      <span class="nav-lbl">Питание</span>
+    </div>
+    <div class="nav-item" id="nav-tasks" onclick="switchScreen('tasks')">
+      <span class="nav-icon">📋</span>
+      <span class="nav-lbl">Задачи</span>
+    </div>
+    <div class="nav-item" id="nav-progress" onclick="switchScreen('progress')">
+      <span class="nav-icon">📈</span>
+      <span class="nav-lbl">Прогресс</span>
+    </div>
+    <div class="nav-item" id="nav-more" onclick="switchScreen('more')">
+      <span class="nav-icon">⚙️</span>
+      <span class="nav-lbl">Ещё</span>
+    </div>
+  </nav>
+</div>
+
+<!-- ═══════════════════════════════════════════════════════════
+     SHEETS
+═══════════════════════════════════════════════════════════ -->
+
+<!-- Calendar sheet -->
+<div class="sheet-overlay" id="cal-overlay" onclick="closeSheet('cal-sheet')"></div>
+<div class="bottom-sheet" id="cal-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title" id="cal-title-lbl"></span>
+    <div style="display:flex;gap:8px">
+      <button class="icon-btn" onclick="calShift(-1)">&#8592;</button>
+      <button class="icon-btn" onclick="calShift(1)">&#8594;</button>
+      <button class="sheet-close" onclick="closeSheet('cal-sheet')">&#10005;</button>
+    </div>
+  </div>
+  <div class="sheet-body">
+    <div class="cal-wds"><div class="cal-wd">Пн</div><div class="cal-wd">Вт</div><div class="cal-wd">Ср</div><div class="cal-wd">Чт</div><div class="cal-wd">Пт</div><div class="cal-wd">Сб</div><div class="cal-wd">Вс</div></div>
+    <div class="cal-days-grid" id="cal-days"></div>
+    <div class="cal-leg" style="margin-top:14px">
+      <div class="cal-lr"><div class="cal-ld" style="background:#1D9E75"></div>зал</div>
+      <div class="cal-lr"><div class="cal-ld" style="background:#E67E22"></div>начало вахты</div>
+      <div class="cal-lr"><div class="cal-ld" style="background:#C0392B"></div>конец вахты</div>
+      <div class="cal-lr"><div class="cal-ld" style="background:rgba(201,162,39,.8)"></div>задача</div>
+    </div>
+    <div style="margin-top:14px;font-size:12px;color:var(--text3);line-height:1.7">Долгое нажатие на день → добавить задачу или отметить вахту</div>
+  </div>
+</div>
+
+<!-- Training detail sheet -->
+<div class="sheet-overlay" id="train-overlay" onclick="closeSheet('train-sheet')"></div>
+<div class="bottom-sheet" id="train-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title" id="train-sheet-title">Тренировка</span>
+    <button class="sheet-close" onclick="closeSheet('train-sheet')">&#10005;</button>
+  </div>
+  <div class="sheet-body">
+    <div class="sheet-tabs" id="train-tabs">
+      <button class="sheet-tab" onclick="setTrainTab('warm')">Разминка</button>
+      <button class="sheet-tab on" onclick="setTrainTab('ex')">Упражнения</button>
+      <button class="sheet-tab" onclick="setTrainTab('cool')">Заминка</button>
+    </div>
+    <div id="train-sheet-body"></div>
+  </div>
+</div>
+
+<!-- Meal detail sheet -->
+<div class="sheet-overlay" id="meal-overlay" onclick="closeSheet('meal-sheet')"></div>
+<div class="bottom-sheet" id="meal-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title" id="meal-sheet-title">Блюдо</span>
+    <button class="sheet-close" onclick="closeSheet('meal-sheet')">&#10005;</button>
+  </div>
+  <div class="sheet-body" id="meal-sheet-body"></div>
+</div>
+
+<!-- Checklist sheet -->
+<div class="sheet-overlay" id="cl-overlay" onclick="closeSheet('cl-sheet')"></div>
+<div class="bottom-sheet" id="cl-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">📊 Показатели дня</span>
+    <button class="sheet-close" onclick="closeSheet('cl-sheet')">&#10005;</button>
+  </div>
+  <div class="sheet-body">
+    <div class="cl-field-row"><span class="cl-field-lbl">Вес (кг)</span><input class="cl-inp" type="number" step="0.1" placeholder="71.5" id="cl-weight"></div>
+    <div class="cl-field-row"><span class="cl-field-lbl">Грудь (см)</span><input class="cl-inp" type="number" step="0.5" placeholder="95" id="cl-chest"></div>
+    <div class="cl-field-row"><span class="cl-field-lbl">Талия (см)</span><input class="cl-inp" type="number" step="0.5" placeholder="78" id="cl-waist"></div>
+    <div class="cl-field-row"><span class="cl-field-lbl">Рука (см)</span><input class="cl-inp" type="number" step="0.5" placeholder="35" id="cl-arm"></div>
+    <div class="cl-field-row"><span class="cl-field-lbl">Калории</span><input class="cl-inp" type="number" placeholder="2450" id="cl-kcal"></div>
+    <div class="cl-field-row"><span class="cl-field-lbl">Сон (ч)</span><input class="cl-inp" type="number" step="0.5" placeholder="7.5" id="cl-sleep"></div>
+    <div class="cl-field-row"><span class="cl-field-lbl">Самочувствие</span><input class="cl-inp" type="number" min="1" max="5" placeholder="4" id="cl-mood"></div>
+    <button class="btn-primary" onclick="saveCL()" style="margin-top:4px">Сохранить</button>
+    <div class="block-lbl" style="margin-top:18px">История</div>
+    <div id="cl-hist-list"></div>
+  </div>
+</div>
+
+<!-- Day context menu (long-press) -->
+<div class="sheet-overlay" id="ctx-overlay" onclick="closeSheet('ctx-sheet')"></div>
+<div class="bottom-sheet" id="ctx-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title" id="ctx-date-lbl">Действие</span>
+    <button class="sheet-close" onclick="closeSheet('ctx-sheet')">&#10005;</button>
+  </div>
+  <div class="sheet-body" id="ctx-body"></div>
+</div>
+
+<!-- Add task sheet -->
+<div class="sheet-overlay" id="addtask-overlay" onclick="closeSheet('addtask-sheet')"></div>
+<div class="bottom-sheet" id="addtask-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">📋 Новая задача</span>
+    <button class="sheet-close" onclick="closeSheet('addtask-sheet')">&#10005;</button>
+  </div>
+  <div class="sheet-body">
+    <input class="task-form-inp" id="atask-name" placeholder="Название задачи">
+    <input class="task-form-inp" id="atask-time" placeholder="Время (напр. 14:30)">
+    <textarea class="task-form-inp" id="atask-desc" placeholder="Описание (необязательно)"></textarea>
+    <button class="btn-primary" onclick="confirmAddTask()">Добавить</button>
+  </div>
+</div>
+
+<!-- Settings sheet -->
+<div class="sheet-overlay" id="settings-overlay" onclick="closeSheet('settings-sheet')"></div>
+<div class="bottom-sheet" id="settings-sheet">
+  <div class="sheet-handle"></div>
+  <div class="sheet-header">
+    <span class="sheet-title">⚙️ Настройки</span>
+    <button class="sheet-close" onclick="closeSheet('settings-sheet')">&#10005;</button>
+  </div>
+  <div class="sheet-body">
+    <div class="set-section">
+      <div class="set-sec-lbl">Тема</div>
+      <div class="set-row">
+        <div class="theme-btn on" style="background:#1a1a2a;border:2px solid rgba(255,255,255,.3)" onclick="setTheme('dark',this)" title="Тёмная"></div>
+        <div class="theme-btn" style="background:#F0F2F8;border:2px solid rgba(0,0,0,.2)" onclick="setTheme('light',this)" title="Светлая"></div>
+        <div class="theme-btn" style="background:#071a12" onclick="setTheme('mint',this)" title="Мята"></div>
+        <div class="theme-btn" style="background:#060606;border:2px solid rgba(255,255,255,.15)" onclick="setTheme('coal',this)" title="Уголь"></div>
+        <div class="theme-btn" style="background:#120a04" onclick="setTheme('sunset',this)" title="Закат"></div>
+      </div>
+    </div>
+    <div class="set-section">
+      <div class="set-sec-lbl">Шрифт</div>
+      <div class="set-row">
+        <button class="set-btn on" onclick="setFont('',this)">Segoe</button>
+        <button class="set-btn" onclick="setFont('font-dm',this)" style="font-family:'Trebuchet MS'">Trebuchet</button>
+        <button class="set-btn" onclick="setFont('font-outfit',this)" style="font-family:'Century Gothic'">Century</button>
+      </div>
+    </div>
+    <div class="set-section">
+      <div class="set-sec-lbl">Прозрачность (только ПК)</div>
+      <div class="slider-row">
+        <span class="slider-lbl">Прозрачность</span>
+        <input type="range" class="sslider" min="20" max="95" value="75" oninput="document.getElementById('opval2').textContent=this.value+'%'">
+        <span class="sslider-val" id="opval2">75%</span>
+      </div>
+    </div>
+    <div class="set-section" style="margin-top:4px">
+      <div class="set-sec-lbl">Информация</div>
+      <div style="font-size:12px;color:var(--text3);line-height:1.7">
+        Версия: v13 Mobile<br>
+        Все данные сохраняются локально<br>
+        Работает офлайн
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const START  = new Date(2026,2,22);
+const DAYS   = ['вс','пн','вт','ср','чт','пт','сб'];
+const MONTHS = ['января','февраля','марта','апреля','мая','июня','июля','августа','сентября','октября','ноября','декабря'];
+const MSHORT = ['Янв','Фев','Мар','Апр','Май','Июн','Июл','Авг','Сен','Окт','Ноя','Дек'];
+const GYM    = [1,3,5];
+
+// ── TRAINING DATA ─────────────────────────────────────────────
+let TRAINS = [
+  { name:'День 1 — ноги + тяга', short:'Д1', color:'#2E75B6',
+    muscles:['Квадрицепс','Широчайшие','Бицепс бедра','Бицепс'],
+    exercises:[
+      { n:'Присед со штангой / гоблет-присед', s:'4×8–10', warn:false,
+        worked:['Квадрицепс','Ягодицы','Бицепс бедра'],
+        schema:{sets:4,reps:'8–10',rest:'2–3 мин'},
+        tech:['Стопы чуть шире плеч, носки развёрнуты на 30°','Колени строго над носками — не сводить внутрь','Спина прямая, грудь вперёд, взгляд перед собой','Опускаться до параллели с полом или ниже'],
+        tip:'Начни с гоблет-приседом с гантелью — безопаснее для поясницы после перерыва.',
+        alts:['Жим ногами','Выпады с гантелями','Приседания в Смите','Болгарские выпады']},
+      { n:'Жим ногами в тренажёре', s:'3×10–12', warn:false,
+        worked:['Квадрицепс','Ягодицы'],
+        schema:{sets:3,reps:'10–12',rest:'2 мин'},
+        tech:['Стопы на ширине плеч в центре платформы','Колени не сводить и не разводить — нейтрально','Не выпрямляй ноги полностью в верхней точке — небольшой сгиб','Медленный негатив 2–3 сек'],
+        tip:'Следи за симметрией — толкай равномерно обеими ногами.',
+        alts:['Гакк-присед','Разгибания ног','Выпады в Смите','Шаги на платформу']},
+      { n:'Румынская тяга', s:'3×10–12', warn:false,
+        worked:['Бицепс бедра','Ягодицы','Разгибатели спины'],
+        schema:{sets:3,reps:'10–12',rest:'2 мин'},
+        tech:['Штанга ближе к телу, практически касается ног','Наклон вперёд за счёт отведения таза назад','Спина прямая — нейтральный позвоночник всё время','Чувствуй растяжку бицепса бедра в нижней точке'],
+        tip:'Не сгибай колени как в обычной тяге — это не приседание. Движение идёт из таза.',
+        alts:['Сгибания ног лёжа','Наклоны со штангой','Тяга на прямых ногах','Good morning']},
+      { n:'Тяга гантели одной рукой', s:'4×10–12', warn:true,
+        worked:['Широчайшие','Ромбовидные','Бицепс (синергист)'],
+        schema:{sets:4,reps:'10–12',rest:'1.5–2 мин'},
+        tech:['Колено и рука на скамье — нейтральная спина','Тянуть локоть вверх и назад, а не просто вверх','В верхней точке — свести лопатку, задержать на 1 сек','Не скручивать корпус'],
+        warn_text:'Начинай всегда со слабой стороны. Количество повт. правой = количество повт. левой. Не добивай левую даже если можешь — так разрыв закроется.',
+        alts:['Тяга верхнего блока','Тяга горизонтального блока','Тяга Т-грифа','Подтягивания с резинкой']},
+      { n:'Тяга верхнего блока широким хватом', s:'3×10–12', warn:false,
+        worked:['Широчайшие','Круглые мышцы спины','Задние дельты'],
+        schema:{sets:3,reps:'10–12',rest:'1.5–2 мин'},
+        tech:['Хват чуть шире плеч','Тянуть к верхней части груди, не за голову','Локти вниз и назад — лопатки сводить в конце','Небольшое отклонение корпуса назад — нормально'],
+        tip:'Ключ — не руки тянут, а локти идут вниз к рёбрам. Чувствуй широчайшие.',
+        alts:['Подтягивания широким хватом','Тяга параллельными рукоятями','Пуловер гантелью','Тяга блока узким хватом']},
+      { n:'Бицепс гантелями поочерёдно', s:'3×10–12', warn:true,
+        worked:['Бицепс','Плечевая мышца'],
+        schema:{sets:3,reps:'10–12',rest:'1.5 мин'},
+        tech:['Стоя или сидя — без раскачки корпуса','Полная амплитуда: от полного разгибания до сжатия','Супинация кисти в верхней точке (ладонь вверх)','Локоть фиксирован у туловища'],
+        warn_text:'Начинай со слабой стороны. Слабая рука диктует повторения сильной. Поочерёдное выполнение позволяет видеть разницу в силе.',
+        alts:['Curl со штангой','Молотковый curl','Curl на скамье Скотта','Концентрированный curl']},
+    ],
+    tips:[{i:'🍚',t:'День ног — 320г углеводов.'},{i:'🧘',t:'PRI утром 10 мин.'},{i:'⚠',t:'Начинай тяги со слабой стороны.'}]
+  },
+  { name:'День 2 — жим + плечи', short:'Д2', color:'#1D9E75',
+    muscles:['Грудные','Передние дельты','Задние дельты','Трицепс'],
+    exercises:[
+      { n:'Жим гантелей лёжа', s:'4×8–10', warn:true,
+        worked:['Грудные (основные)','Передние дельты','Трицепс'],
+        schema:{sets:4,reps:'8–10',rest:'2–3 мин'},
+        tech:['Лопатки сведены и прижаты к скамье','Стопы на скамье или полу — поясница чуть отведена','Гантели в нижней точке — на уровне груди, локти 45°','Сводить гантели в верхней точке — пик сокращения'],
+        warn_text:'Гантели вместо штанги обязательно — каждая рука работает независимо. Начинай с правой (слабой). Правая рука диктует повторения левой.',
+        alts:['Жим штанги лёжа','Отжимания на брусьях','Жим в Смите','Кроссовер в блоке']},
+      { n:'Жим гантелей на наклоне 30°', s:'3×10–12', warn:true,
+        worked:['Верхняя грудь','Передние дельты','Трицепс'],
+        schema:{sets:3,reps:'10–12',rest:'2 мин'},
+        tech:['Угол скамьи 30° — не больше, иначе это упражнение на плечи','Та же техника что и горизонталь','Наклон акцентирует верхнюю часть грудных'],
+        warn_text:'Следи — если одна гантель уходит раньше другой, это слабая сторона. Слабая рука диктует повторения.',
+        alts:['Жим штанги на наклоне','Отжимания ноги на возвышении','Кабельные кроссоверы вверх','Жим гантелей узким хватом']},
+      { n:'Брусья', s:'3×8–12', warn:false,
+        worked:['Грудные','Трицепс','Передние дельты'],
+        schema:{sets:3,reps:'8–12',rest:'2–3 мин'},
+        tech:['Наклон корпуса вперёд 15–30° — акцент на грудь','Локти развёрнуты немного наружу','Опускаться до ощущения растяжки в груди','Добавляй вес на пояс когда 12 повторений легко'],
+        tip:'Одно из лучших упражнений для груди. Нагрузка прогрессирует через вес тела + навесной блин.',
+        alts:['Отжимания от пола','Жим узким хватом','Французский жим','Разгибания трицепса в блоке']},
+      { n:'Махи гантелями в стороны', s:'3×15–20', warn:false,
+        worked:['Средние дельты'],
+        schema:{sets:3,reps:'15–20',rest:'1–1.5 мин'},
+        tech:['Лёгкий вес — не более 15% от веса тела','Небольшой наклон вперёд, локоть чуть выше запястья','Подъём до уровня плеч, не выше','Медленный негатив 3 сек — это ключ'],
+        tip:'Средние дельты дают ширину плеч. Медленный негатив важнее веса.',
+        alts:['Тяга к подбородку','Махи в кроссовере','Жим Арнольда','Разведение в тренажёре']},
+      { n:'Обратные махи лёжа лицом вниз', s:'3×15–20', warn:false,
+        worked:['Задние дельты','Ромбовидные'],
+        schema:{sets:3,reps:'15–20',rest:'1–1.5 мин'},
+        tech:['Лечь лицом вниз на наклонную скамью 30°','Руки вниз, развести в стороны через дугу','Локти чуть согнуты, движение идёт от лопатки','Пик — свести лопатки'],
+        tip:'Задние дельты критичны при синдроме округлых плеч. Это твой приоритет.',
+        alts:['Face pull в блоке','Разведение в наклоне стоя','Обратная бабочка','Тяга резинки к лицу']},
+      { n:'Face pull в блоке', s:'3×15–20', warn:false,
+        worked:['Задние дельты','Ромбовидные','Внешние ротаторы плеча'],
+        schema:{sets:3,reps:'15–20',rest:'1 мин'},
+        tech:['Трос на уровне лица или чуть выше','Тянуть к ушам — локти выше запястей','Развести руки в стороны в конце движения','Пауза 1 сек в конечной точке'],
+        tip:'Лучшее упражнение для коррекции осанки. Делать в КАЖДУЮ тренировку без исключений.',
+        alts:['Тяга резинки к лицу','Обратные махи лёжа','W-разведение с гантелями','Тяга горизонтального блока с паузой']},
+    ],
+    tips:[{i:'🥩',t:'Белок в приоритете.'},{i:'🎯',t:'Face pull каждую тренировку.'},{i:'⚠',t:'Слабая рука диктует повторения.'}]
+  },
+  { name:'День 3 — ноги + кор', short:'Д3', color:'#E67E22',
+    muscles:['Ягодицы','Приводящие','Икры','Кор'],
+    exercises:[
+      { n:'Выпады с гантелями', s:'3×10–12/ногу', warn:false,
+        worked:['Квадрицепс','Ягодицы','Бицепс бедра'],
+        schema:{sets:3,reps:'10–12 на каждую ногу',rest:'2 мин'},
+        tech:['Шаг вперёд — колено передней ноги над носком','Заднее колено почти касается пола','Корпус прямо, не наклоняться вперёд','Отталкиваться пяткой передней ноги'],
+        tip:'Если колено уходит внутрь — это сигнал асимметрии таза. Начинай со слабой ноги.',
+        alts:['Болгарские выпады','Обратные выпады','Выпады в Смите','Шаги на возвышение']},
+      { n:'Ягодичный мостик со штангой', s:'4×12–15', warn:false,
+        worked:['Ягодицы','Бицепс бедра','Разгибатели спины'],
+        schema:{sets:4,reps:'12–15',rest:'1.5–2 мин'},
+        tech:['Плечи на скамье, штанга на бёдрах (подложи полотенце)','Пятки под коленями, стопы на ширине плеч','Подъём таза до прямой линии бедро-корпус','Пик — сжать ягодицы, держать 1–2 сек'],
+        tip:'Лучшее упражнение для ягодиц. Активирует ягодичные симметрично — помогает при смещении таза.',
+        alts:['Мостик без веса','Мостик с гантелью','Разгибание бедра в блоке','Гиперэкстензия']},
+      { n:'Подъём на носки стоя', s:'4×15–20', warn:false,
+        worked:['Икроножная мышца'],
+        schema:{sets:4,reps:'15–20',rest:'1 мин'},
+        tech:['Полная амплитуда: опускаться максимально вниз','Подъём на пике — задержка 1 сек','Медленный негатив 3 сек','Одной ногой для изоляции и проверки асимметрии'],
+        tip:'Икры растут от полной амплитуды и медленного темпа — не от большого веса.',
+        alts:['Подъём на носки сидя (камбаловидная)','Подъём на носки в жиме ногами','Прыжки на носках','Ходьба на носках']},
+      { n:'Планка', s:'3×45–60с', warn:false,
+        worked:['Поперечная мышца живота','Прямая мышца живота','Стабилизаторы позвоночника'],
+        schema:{sets:3,reps:'45–60 секунд',rest:'45 сек'},
+        tech:['Нейтральный таз — не поднимай и не опускай','Тело — прямая линия от головы до пят','Дыши равномерно, не задерживай дыхание','Смотреть в пол'],
+        tip:'Если бёдра заваливаются в одну сторону — это сигнал асимметрии таза.',
+        alts:['Планка на мяче','Планка с подъёмом руки','Динамическая планка','Hollow body hold']},
+      { n:'Боковая планка', s:'3×30–40с/сторону', warn:true,
+        worked:['Квадратная мышца поясницы','Косые мышцы живота','Средняя ягодица'],
+        schema:{sets:3,reps:'30–40 сек на сторону',rest:'45 сек'},
+        tech:['Опора на предплечье или кисть','Тело — прямая боковая линия','Таз не провисает','Верхняя рука вдоль тела или вверх'],
+        warn_text:'Если одна сторона заметно слабее — это зона смещения таза. Слабой стороне делать +1 дополнительный подход. Со временем разрыв закроется.',
+        alts:['Боковые скручивания','Star plank','Боковая планка с подъёмом ноги','Clamshell с резинкой']},
+      { n:'Dead bug (мёртвый жук)', s:'3×8–10/сторону', warn:false,
+        worked:['Поперечная мышца живота','Мультифидусы','Разгибатели бедра'],
+        schema:{sets:3,reps:'8–10 на каждую сторону',rest:'45 сек'},
+        tech:['Лёжа на спине — поясница прижата к полу ВСЁ время','Руки вверх, колени согнуты 90°','Медленно опустить противоположную руку и ногу','Поясница не должна отрываться — это критично'],
+        tip:'Лучшее упражнение для глубоких стабилизаторов при асимметрии таза.',
+        alts:['Велосипед лёжа','Bird dog','Подъём прямых ног лёжа','Скручивания с весом']},
+    ],
+    tips:[{i:'🍚',t:'Второй день ног — 320г углеводов.'},{i:'🧘',t:'PRI утром. Боковая планка: слабая сторона +1.'},{i:'📐',t:'Колено уходит? Сигнал асимметрии.'}]
+  },
+];
+
+// ── Warmup / Cooldown per training day ───────────────────────
+const WARMUPS = [
+  [ // День 1 — ноги + тяга
+    {n:'Велотренажёр / ходьба',d:'5 мин — пульс до 110–120 уд/мин'},
+    {n:'Вращения в тазобедренных суставах',d:'10 кругов каждой ногой стоя'},
+    {n:'Динамические выпады без веса',d:'10 раз каждой ногой'},
+    {n:'Воздушные приседания',d:'15 раз — полная амплитуда, медленно'},
+    {n:'Разгибания ног (лёгкий вес)',d:'2×15 — разминочные подходы'},
+    {n:'2 разминочных подхода на первое упражнение',d:'50% → 70% от рабочего веса × 8 повт.'},
+  ],
+  [ // День 2 — жим + плечи
+    {n:'Вращения руками вперёд и назад',d:'20 раз в каждую сторону'},
+    {n:'Раскрытие грудного отдела',d:'Руки в замок за спиной, грудь вперёд × 10'},
+    {n:'Лёгкие отжимания широким хватом',d:'2×10 — разогрев грудных'},
+    {n:'Вращения в локтях',d:'10 кругов в каждую сторону'},
+    {n:'Chin tuck + отведение плеч назад',d:'10 раз — активация ромбовидных'},
+    {n:'2 разминочных подхода на жим',d:'50% → 70% от рабочего веса × 8 повт.'},
+  ],
+  [ // День 3 — ноги + кор
+    {n:'Ходьба / лёгкий бег',d:'3–5 мин'},
+    {n:'Вращения в тазобедренных суставах',d:'10 кругов каждой ногой'},
+    {n:'Ягодичный мостик без веса',d:'2×20 — активация ягодиц'},
+    {n:'Кошка-корова на четвереньках',d:'10 циклов'},
+    {n:'Bird dog диагональный',d:'8 раз каждой стороной'},
+    {n:'Выпады без веса',d:'10 раз каждой ногой'},
+  ],
+];
+const COOLDOWNS = [
+  [ // День 1
+    {n:'Растяжка квадрицепса стоя',d:'30–40 сек каждой ногой'},
+    {n:'Растяжка бицепса бедра сидя',d:'30 сек — наклон к прямой ноге'},
+    {n:'Поза "голубя"',d:'40 сек каждой стороной'},
+    {n:'Растяжка широчайших сидя',d:'30 сек — рука вверх, наклон в сторону'},
+    {n:'Кошка-корова',d:'10 медленных циклов'},
+    {n:'Диафрагмальное дыхание',d:'5 глубоких вдохов'},
+  ],
+  [ // День 2
+    {n:'Растяжка грудных у дверного проёма',d:'30–40 сек каждой стороной'},
+    {n:'Растяжка трицепса (рука за голову)',d:'30 сек каждой рукой'},
+    {n:'Растяжка передних дельт',d:'30 сек каждой стороной'},
+    {n:'Раскрытие грудного отдела на валике',d:'60 сек — валик поперёк лопаток'},
+    {n:'Вис на турнике',d:'20–30 сек — декомпрессия'},
+    {n:'Chin tuck у стены',d:'3×10 сек — финальная коррекция осанки'},
+  ],
+  [ // День 3
+    {n:'Растяжка ягодиц лёжа (фигура 4)',d:'40 сек каждой стороной'},
+    {n:'Растяжка квадрицепса стоя',d:'30–40 сек каждой ногой'},
+    {n:'Растяжка бицепса бедра',d:'30 сек каждой стороной'},
+    {n:'Растяжка икр у стены',d:'30 сек — прямая нога'},
+    {n:'Поза ребёнка',d:'60 сек — поясница и грудной отдел'},
+    {n:'PRI 90/90 crossover',d:'3 цикла × 5 дыханий'},
+  ],
+];
+
+// ── Vakhta A/B full data ──────────────────────────────────────
+const VAKHTA = {
+  A: {
+    name:'Тренировка A — верх', color:'#2E75B6',
+    muscles:['Грудь','Спина','Плечи','Бицепс','Трицепс'],
+    warmup:[
+      {n:'Вращения руками',d:'20 раз в каждую сторону'},
+      {n:'Лёгкие отжимания',d:'2×10 — разогрев'},
+      {n:'Тяга резинки к лицу (лёгкая)',d:'2×15 — активация задних дельт'},
+      {n:'Chin tuck + отведение плеч',d:'10 раз'},
+    ],
+    exercises:[
+      {n:'Отжимания на стойках широко',s:'3×10–15',worked:['Грудные','Передние дельты','Трицепс'],schema:{sets:3,reps:'10–15',rest:'2 мин'},tech:['Стойки чуть шире плеч','Наклон корпуса вперёд 15–20°','Опускаться до растяжки в груди','Полное разгибание в верхней точке'],tip:'Ноги выше (на стул) — нагрузит верхнюю грудь.'},
+      {n:'Отжимания узким хватом',s:'3×10–12',worked:['Трицепс','Грудные'],schema:{sets:3,reps:'10–12',rest:'1.5 мин'},tech:['Стойки под плечами или уже','Локти вдоль тела','Корпус прямой'],tip:'Узкий хват = трицепс. Локти — ключ.'},
+      {n:'Тяга резинки в наклоне двумя руками',s:'4×12–15',worked:['Широчайшие','Трапеции','Ромбовидные'],schema:{sets:4,reps:'12–15',rest:'2 мин'},tech:['Резинка под ногами, наклон 45°','Тянуть локти вверх и назад','Свести лопатки в верхней точке','Негатив 2 сек'],tip:'Чем жёстче резинка — тем больше нагрузка.'},
+      {n:'Тяга резинки одной рукой ⚠',s:'3×12–15/ст',warn:true,worked:['Широчайшие','Ромбовидные'],schema:{sets:3,reps:'12–15 на сторону',rest:'1.5 мин'},tech:['Опора свободной рукой','Тянуть локоть вверх и назад','Лопатку свести в конце'],warn_text:'АСИММЕТРИЯ: начинай со слабой стороны (правая). Правая рука диктует повторения левой.'},
+      {n:'Разведение резинки в стороны',s:'3×15–20',worked:['Средние дельты'],schema:{sets:3,reps:'15–20',rest:'1 мин'},tech:['Резинка под ногами','Локоть чуть выше запястья','До уровня плеч','Негатив 3 сек'],tip:'Лёгкая резинка + медленный темп.'},
+      {n:'Тяга резинки к лицу (Face pull)',s:'3×15–20',worked:['Задние дельты','Ромбовидные'],schema:{sets:3,reps:'15–20',rest:'1 мин'},tech:['Резинка на уровне лица','Тянуть к ушам — локти выше запястей','Развести руки в стороны','Пауза 1 сек'],tip:'Делать КАЖДУЮ тренировку A. Коррекция осанки.'},
+      {n:'Curl резинки на бицепс ⚠',s:'3×12–15/ст',warn:true,worked:['Бицепс'],schema:{sets:3,reps:'12–15 на сторону',rest:'1 мин'},tech:['Резинка под ногой','Супинация в верхней точке','Локоть фиксирован','Негатив медленно'],warn_text:'АСИММЕТРИЯ: поочерёдно — слабая рука диктует повторения.'},
+      {n:'Обратные отжимания',s:'3×10–15',worked:['Трицепс'],schema:{sets:3,reps:'10–15',rest:'1 мин'},tech:['Руки позади на стуле/кровати','Ноги прямые = сложнее','До угла 90° в локтях','Толчок пятками рук'],tip:'Добить трицепс в конце.'},
+    ],
+    cooldown:[
+      {n:'Растяжка грудных у стены',d:'30–40 сек каждой стороной'},
+      {n:'Растяжка трицепса',d:'30 сек каждой рукой'},
+      {n:'Растяжка широчайших стоя',d:'30 сек — рука вверх, наклон'},
+      {n:'Chin tuck у стены',d:'3×10 сек'},
+      {n:'Диафрагмальное дыхание',d:'5 медленных вдохов'},
+    ],
+  },
+  B: {
+    name:'Тренировка B — низ', color:'#E67E22',
+    muscles:['Ягодицы','Квадрицепс','Бицепс бедра','Кор'],
+    warmup:[
+      {n:'Ходьба на месте',d:'3 мин'},
+      {n:'Вращения в тазобедренных суставах',d:'10 кругов каждой ногой'},
+      {n:'Ягодичный мостик без веса',d:'2×20'},
+      {n:'Кошка-корова',d:'10 циклов'},
+      {n:'Выпады без веса',d:'10 раз каждой ногой'},
+    ],
+    exercises:[
+      {n:'Приседания с резинкой',s:'4×15–20',worked:['Квадрицепс','Ягодицы'],schema:{sets:4,reps:'15–20',rest:'1.5 мин'},tech:['Резинка над коленями — не давай сводиться!','Стопы на ширине плеч, носки наружу','Спина прямая','Ниже параллели'],tip:'Резинка заставляет ягодицы работать как стабилизаторы.'},
+      {n:'Ягодичный мостик с резинкой',s:'4×15–20',worked:['Ягодицы','Бицепс бедра'],schema:{sets:4,reps:'15–20',rest:'1.5 мин'},tech:['Лёжа на спине, резинка над коленями','Пятки под коленями','Подъём таза — прямая линия','Сжать ягодицы на 1–2 сек'],tip:'Лучшее упражнение для ягодиц без штанги.'},
+      {n:'Ягодичный мостик на одной ноге ⚠',s:'3×12–15/ст',warn:true,worked:['Ягодицы (одностороннее)'],schema:{sets:3,reps:'12–15 на сторону',rest:'1.5 мин'},tech:['Одна нога согнута, другая прямая','Подъём таза за счёт рабочей ноги','Максимальное сжатие в верхней точке'],warn_text:'АСИММЕТРИЯ: начинай со слабой стороны. Разница в силе ягодиц = маркер смещения таза.'},
+      {n:'Выпады на месте',s:'3×12–15/ногу',worked:['Квадрицепс','Ягодицы'],schema:{sets:3,reps:'12–15 на ногу',rest:'2 мин'},tech:['Обратный выпад (шаг назад) — безопаснее для колена','Колено передней ноги над носком','Заднее колено почти к полу'],tip:'Начинай со слабой ноги.'},
+      {n:'Отведение ноги с резинкой',s:'3×15–20/ст',worked:['Средняя ягодица'],schema:{sets:3,reps:'15–20 на сторону',rest:'1 мин'},tech:['Лёжа на боку, резинка над коленями','Верхняя нога прямая','Поднимать вверх, не вперёд','Медленно опускать'],tip:'Средняя ягодица — стабилизатор таза.'},
+      {n:'Планка',s:'3×45–60с',worked:['Кор','Стабилизаторы'],schema:{sets:3,reps:'45–60 сек',rest:'45 сек'},tech:['Нейтральный таз','Тело — прямая линия','Дыши равномерно'],tip:'Бёдра заваливаются? Сигнал асимметрии.'},
+      {n:'Боковая планка ⚠',s:'3×30–40с/ст',warn:true,worked:['Квадратная мышца поясницы','Косые','Средняя ягодица'],schema:{sets:3,reps:'30–40 сек на сторону',rest:'45 сек'},tech:['Опора на предплечье','Тело — прямая боковая линия','Таз не провисает'],warn_text:'АСИММЕТРИЯ: слабой стороне +1 подход.'},
+      {n:'Dead bug',s:'3×8–10/ст',worked:['Поперечная мышца','Мультифидусы'],schema:{sets:3,reps:'8–10 на сторону',rest:'45 сек'},tech:['Поясница к полу ВСЁ время','Руки вверх, колени 90°','Медленно опустить противоположные руку и ногу'],tip:'На вахте поясница нагружена — Dead bug профилактика боли.'},
+      {n:'Superman лёжа',s:'3×12–15',worked:['Разгибатели спины','Ягодицы'],schema:{sets:3,reps:'12–15',rest:'45 сек'},tech:['Лёжа на животе, руки вперёд','Поднять руки и ноги одновременно','Пик — 2 сек','Медленно опустить'],tip:'Вся задняя цепь. На вахте — обязательно.'},
+    ],
+    cooldown:[
+      {n:'Растяжка ягодиц (фигура 4)',d:'40 сек каждой стороной'},
+      {n:'Растяжка квадрицепса стоя',d:'30–40 сек каждой ногой'},
+      {n:'Растяжка бицепса бедра',d:'30 сек каждой стороной'},
+      {n:'Растяжка икр у стены',d:'30 сек каждой ногой'},
+      {n:'Поза ребёнка',d:'60 сек'},
+      {n:'PRI 90/90 crossover',d:'3 цикла × 5 дыханий'},
+    ],
+  },
+};
+// Each day index 0–6 maps to Mon–Sun. GYM days = 0,2,4 (Mon,Wed,Fri)
+// MEAL_WEEK[dayOfWeek] — 7 different meal sets
+const MEAL_WEEK = {
+  1:[ // Пн — тренировка
+    {t:'Завтрак',time:'7:00',f:'Овсяная каша с яйцами пашот и бананом',k:580,p:38,fat:18,c:68,fib:6,ingredients:['Овсянка — 80г','Яйца — 2 шт','Банан — 1 шт (120г)','Уксус — 1 ч.л.','Корица — по вкусу'],recipe:['Овсянку залить кипятком 5 мин','Яйца пашот: кипяток+уксус, 3 мин','Банан нарезать, корица'],prep:'10 мин',tip:'Белок + углеводы — лучший старт.',alts:['Омлет + тост','Скрэмбл + авокадо тост','Блинчики из овсянки']},
+    {t:'Перекус 1',time:'10:30',f:'Творог с орехами и семенами чиа',k:270,p:28,fat:14,c:9,fib:5,ingredients:['Творог 5% — 200г','Семена чиа — 10г','Грецкие орехи — 20г','Корица — по вкусу'],recipe:['Творог 5% 200г','Чиа 10г замочить','Грецкие орехи 20г + корица'],prep:'2 мин',tip:'Омега-3 из чиа + медленный белок.',alts:['Греческий йогурт + гранола','Протеиновый батончик']},
+    {t:'Обед',time:'13:00',f:'Гречка с куриной грудкой и свежим салатом',k:700,p:55,fat:12,c:82,fib:9,ingredients:['Гречка — 100г (сухая)','Куриная грудка — 200г','Греческий йогурт — 50г','Паприка — 1 ч.л.','Огурец — 1 шт (100г)','Помидор — 1 шт (100г)','Петрушка — 10г','Оливковое масло — 1 ч.л.','Лимон — ¼ шт'],recipe:['Гречка 1:2, 15 мин','Грудка: йогурт+паприка, запечь 25 мин 180°','Салат: огурец+помидор+петрушка+масло+лимон'],prep:'30 мин',tip:'Маринад из йогурта делает грудку сочной.',alts:['Плов с курицей','Гречотто с грибами','Фаршированный перец']},
+    {t:'Перекус 2',time:'16:30',f:'Тост с тунцом и авокадо',k:340,p:28,fat:16,c:24,fib:5,ingredients:['Тунец консервированный — 1 банка (185г)','Авокадо — ½ шт (80г)','Хлеб цельнозерновой — 2 ломтика (80г)','Помидор — ½ шт','Зелень — 5г','Лимон — несколько капель'],recipe:['Тунец консервированный — слить','Авокадо размять с лимоном','Намазать хлеб, сверху тунец+помидор+зелень'],prep:'5 мин',tip:'Авокадо + тунец = полезные жиры + белок.',alts:['Рисовые хлебцы + паштет','Яйцо + хлеб + помидор']},
+    {t:'Ужин',time:'19:00',f:'Запечённая форель с рисом и капустным салатом',k:560,p:48,fat:20,c:46,fib:7,ingredients:['Форель — 200г','Рис — 80г (сухой)','Капуста белокочанная — 150г','Морковь — 1 шт (80г)','Яблоко — ½ шт (70г)','Укроп — 10г','Лимон — ½ шт','Оливковое масло — 1 ч.л.'],recipe:['Форель в фольгу: лимон+укроп, 20 мин 190°','Рис отварить','Капуста+морковь+яблоко+масло+лимон'],prep:'25 мин',tip:'Форель в фольге — нулевые усилия, максимум вкуса.',alts:['Стейк семги + пюре','Рыбные котлеты + рис']},
+    {t:'Перед сном',time:'22:00',f:'Творог с чиа и бананом',k:175,p:21,fat:6,c:10,fib:4,ingredients:['Творог 5% — 100г','Семена чиа — 10г','Банан — ¼ шт (30г)','Корица — по вкусу'],recipe:['Творог 5% 100г','Чиа замоченные','Банан ¼ + корица'],prep:'2 мин',tip:'Казеин работает ночью.',alts:['Кефир 200мл','Казеин 25г']},
+  ],
+  3:[ // Ср — тренировка
+    {t:'Завтрак',time:'7:00',f:'Омлет с овощами и цельнозерновым тостом',k:450,p:28,fat:20,c:30,fib:4,ingredients:['Яйца — 3 шт','Молоко — 50мл','Лук репчатый — ½ шт (50г)','Помидор — 1 шт (100г)','Перец болгарский — ½ шт (70г)','Хлеб цельнозерновой — 2 ломтика (80г)','Масло растительное — 1 ч.л.'],recipe:['3 яйца + молоко + лук+помидор+перец','Жарить под крышкой 4 мин','Тост поджарить'],prep:'10 мин',tip:'Омлет с овощами — больше клетчатки.',alts:['Шакшука — 15 мин','Яйца Бенедикт — 20 мин']},
+    {t:'Перекус 1',time:'10:30',f:'Греческий йогурт с орехами и сухофруктами',k:240,p:18,fat:10,c:20,fib:2,ingredients:['Греческий йогурт 2% — 150г','Миндаль — 15г','Курага — 2 шт (20г)'],recipe:['Греческий йогурт 2% 150г','Миндаль 15г + курага 2 шт'],prep:'2 мин',tip:'Быстро и питательно.',alts:['Творог + фрукт','Протеиновый батончик']},
+    {t:'Обед',time:'13:00',f:'Рис с говяжьим фаршем и томатным соусом',k:720,p:50,fat:18,c:80,fib:6,ingredients:['Рис — 100г (сухой)','Говяжий фарш — 200г','Лук репчатый — 1 шт (80г)','Чеснок — 2 зубчика','Томаты консервированные — 200г','Масло растительное — 1 ч.л.'],recipe:['Фарш обжарить с луком и чесноком','Добавить томаты, тушить 15 мин','Рис отварить'],prep:'30 мин',tip:'Говяжий фарш — железо и цинк для восстановления.',alts:['Спагетти болоньезе','Гречка с фаршем','Тако с фаршем']},
+    {t:'Перекус 2',time:'16:30',f:'Творог с ягодами и мёдом',k:280,p:24,fat:5,c:32,fib:3,ingredients:['Творог 5% — 200г','Замороженные ягоды — 80г','Мёд — 1 ч.л. (10г)'],recipe:['Творог 5% 200г','Замороженные ягоды разморозить','Чайная ложка мёда'],prep:'3 мин',tip:'Антиоксиданты из ягод + казеин.',alts:['Йогурт + банан','Протеин + яблоко']},
+    {t:'Ужин',time:'19:00',f:'Куриные бёдра запечённые с картофелем и зеленью',k:650,p:46,fat:22,c:58,fib:6,ingredients:['Куриные бёдра — 250г','Картофель — 200г','Горчица — 1 ч.л.','Чеснок — 2 зубчика','Оливковое масло — 1 ч.л.','Укроп — 10г','Петрушка — 10г'],recipe:['Бёдра: горчица+чеснок+масло, 35 мин 190°','Картофель дольками запечь рядом','Зелень: укроп+петрушка нарезать и посыпать'],prep:'40 мин',tip:'Куриные бёдра сочнее грудки — иногда позволяй себе.',alts:['Курица с рисом','Бёдра с гречкой']},
+    {t:'Перед сном',time:'22:00',f:'Ряженка с сухофруктами',k:160,p:7,fat:4,c:24,fib:1,ingredients:['Ряженка — 200мл','Курага — 3 шт или финики — 2 шт'],recipe:['Ряженка 200мл','Курага 3 шт или финики 2 шт'],prep:'1 мин',tip:'Лёгкий перекус перед сном.',alts:['Кефир 200мл','Творог 100г']},
+  ],
+  5:[ // Пт — тренировка
+    {t:'Завтрак',time:'7:00',f:'Геркулес с тёртым яблоком и орехами',k:520,p:18,fat:16,c:74,fib:8,ingredients:['Геркулес — 80г','Молоко — 150мл','Яблоко — 1 шт (150г)','Грецкие орехи — 20г','Корица — по вкусу'],recipe:['Геркулес залить горячим молоком 5 мин','Яблоко натереть на крупной тёрке','Грецкие орехи 20г + корица'],prep:'7 мин',tip:'Геркулес медленнее переваривается чем быстрые хлопья — энергия на весь день.',alts:['Овсяные блинчики','Каша с бананом и протеином']},
+    {t:'Перекус 1',time:'10:30',f:'Яйца вкрутую с авокадо и хлебцами',k:310,p:22,fat:18,c:16,fib:4,ingredients:['Яйца — 3 шт','Авокадо — ½ шт (80г)','Хлебцы рисовые или гречневые — 3 шт (30г)'],recipe:['3 яйца сварить вкрутую 10 мин','Авокадо нарезать ломтиками','Рисовые или гречневые хлебцы'],prep:'12 мин',tip:'Авокадо + яйца = полезные жиры + белок + сытость.',alts:['Творог + хлебцы','Омлет мини']},
+    {t:'Обед',time:'13:00',f:'Спагетти с тунцом и томатным соусом',k:680,p:48,fat:14,c:84,fib:6,ingredients:['Спагетти — 100г (сухие)','Тунец консервированный — 1 банка (185г)','Лук репчатый — 1 шт (80г)','Чеснок — 2 зубчика','Томаты консервированные — 200г','Оливковое масло — 1 ч.л.'],recipe:['Спагетти отварить аль денте','Тунец консервированный — слить','Обжарить лук+чеснок, добавить томаты+тунец, 10 мин'],prep:'20 мин',tip:'Паста — отличный источник углеводов в день тренировки.',alts:['Паста с куриным фаршем','Макароны с форелью']},
+    {t:'Перекус 2',time:'16:30',f:'Протеиновый коктейль + банан',k:320,p:32,fat:4,c:40,fib:3,ingredients:['Протеин — 30г (1 мерная ложка)','Молоко — 250мл','Банан — 1 шт (120г)'],recipe:['Протеин 30г в 250мл молока','Банан рядом или в шейкер'],prep:'1 мин',tip:'За 1.5 часа до тренировки если вечером.',alts:['Творог + банан','Йогурт + мюсли']},
+    {t:'Ужин',time:'19:00',f:'Тунец с гречкой, тушёными овощами и зеленью',k:540,p:46,fat:14,c:52,fib:9,ingredients:['Тунец консервированный — 1 банка (185г)','Гречка — 80г (сухая)','Капуста белокочанная — 150г','Морковь — 1 шт (80г)','Лук репчатый — ½ шт (50г)','Укроп — 10г','Масло растительное — 1 ч.л.'],recipe:['Гречка отварить','Тунец запечённый или консервированный','Капуста+морковь+лук потушить 15 мин, добавить зелень в конце'],prep:'25 мин',tip:'Зелень в самом конце — сохранит витамины.',alts:['Рыбный суп','Паста с тунцом']},
+    {t:'Перед сном',time:'22:00',f:'Творог с корицей и семенами чиа',k:165,p:20,fat:6,c:8,fib:4,ingredients:['Творог 5% — 100г','Семена чиа — 10г','Корица — по вкусу','Ванилин — по вкусу'],recipe:['Творог 5% 100г','Чиа 10г замоченные','Корица и ванилин по вкусу'],prep:'2 мин',tip:'Казеин + чиа = идеально на ночь.',alts:['Казеиновый протеин','Греческий йогурт']},
+  ],
+  2:[ // Вт — отдых
+    {t:'Завтрак',time:'8:00',f:'Яичница с помидорами и сыром на тосте',k:460,p:28,fat:24,c:28,fib:2,ingredients:['Яйца — 3 шт','Помидоры черри — 8 шт (120г)','Сыр твёрдый — 30г','Хлеб цельнозерновой — 2 ломтика (80г)','Масло растительное — 1 ч.л.'],recipe:['Яичница из 3 яиц','Помидоры черри разрезать и добавить в конце','Посыпать тёртым сыром, тост рядом'],prep:'8 мин',tip:'Сыр добавляет кальций и жиры.',alts:['Омлет с сыром','Яйца пашот + хлеб']},
+    {t:'Обед',time:'13:00',f:'Куриная грудка с салатом из авокадо и зелени',k:510,p:44,fat:24,c:14,fib:9,ingredients:['Куриная грудка — 200г','Авокадо — 1 шт (160г)','Руккола — 50г','Огурец — 1 шт (100г)','Помидоры черри — 8 шт (120г)','Оливковое масло — 1 ч.л.','Лимон — ¼ шт','Укроп — 10г'],recipe:['Грудку запечь: травы+чеснок+масло, 25 мин 180°','Руккола+авокадо+огурец+помидоры черри','Оливковое масло+лимон+укроп'],prep:'30 мин',tip:'Авокадо насыщает надолго.',alts:['Нисуаз с тунцом','Индейка с овощами']},
+    {t:'Перекус',time:'16:00',f:'Творог с йогуртом, мёдом и орехами',k:250,p:20,fat:11,c:18,fib:1,ingredients:['Творог 5% — 100г','Греческий йогурт — 100г','Мёд — 1 ч.л. (10г)','Миндаль — 15г'],recipe:['Творог 5% 100г + греческий йогурт 100г','Мёд 1 ч.л.','Миндаль 15г'],prep:'2 мин',tip:'Сочетание казеина и белка йогурта.',alts:['Сырники из творога','Хумус + овощи']},
+    {t:'Ужин',time:'19:00',f:'Запечённая скумбрия с картофелем и укропом',k:580,p:44,fat:26,c:40,fib:4,ingredients:['Скумбрия — 1 шт (300г)','Картофель — 200г','Лимон — ½ шт','Укроп — 15г','Зелёный лук — 20г'],recipe:['Скумбрия: лимон+укроп, завернуть в фольгу, 25 мин 190°','Картофель запечь дольками','Много укропа и зелёного лука'],prep:'30 мин',tip:'Скумбрия богата омега-3 — важно для восстановления.',alts:['Сельдь с картофелем','Форель + пюре']},
+  ],
+  4:[ // Чт — отдых
+    {t:'Завтрак',time:'8:00',f:'Сырники из творога с йогуртом и ягодами',k:420,p:24,fat:14,c:46,fib:3,
+     ingredients:['Творог 5% — 200 г','Яйцо — 1 шт (50 г)','Мука пшеничная — 2 ст.л. (30 г)','Соль — щепотка','Греческий йогурт — 80 г','Ягоды свежие/замороженные — 100 г'],
+     recipe:['Творог 200г + яйцо + мука 2 ст.л. + соль','Жарить на среднем огне 3–4 мин с каждой стороны','Подавать с йогуртом и ягодами'],prep:'20 мин',tip:'Сырники — вкусный способ получить белок утром.',alts:['Панкейки на кефире','Творожная запеканка — 30 мин в духовке']},
+    {t:'Обед',time:'13:00',f:'Суп из чечевицы с курицей и зеленью',k:480,p:38,fat:12,c:48,fib:12,
+     ingredients:['Чечевица красная сухая — 80 г','Куриное бедро — 200 г','Морковь — 80 г','Лук репчатый — 80 г','Чеснок — 2 зубчика','Укроп — 15 г','Петрушка — 15 г','Лавровый лист — 1 шт','Масло растительное — 10 мл'],
+     recipe:['Чечевица + куриное бедро варить 25 мин','Морковь+лук+чеснок обжарить, добавить к супу','Укроп+петрушка+лавровый лист'],prep:'35 мин',tip:'Чечевица — рекордсмен по клетчатке и белку.',alts:['Борщ с говядиной','Куриный суп с лапшой']},
+    {t:'Перекус',time:'16:00',f:'Хумус с овощными палочками и хлебцами',k:220,p:8,fat:10,c:24,fib:6,
+     ingredients:['Хумус готовый — 80 г','Морковь — 80 г','Сельдерей черешковый — 60 г','Огурец — 80 г','Хлебцы гречневые — 3 шт (30 г)'],
+     recipe:['Хумус готовый или домашний','Морковь, сельдерей, огурец нарезать палочками','Гречневые хлебцы'],prep:'5 мин',tip:'Клетчатка + белок из нута.',alts:['Творог + хлебцы','Авокадо + хлеб']},
+    {t:'Ужин',time:'19:00',f:'Паста с курицей и сливочным соусом',k:620,p:46,fat:20,c:64,fib:4,
+     ingredients:['Паста (макароны) — 100 г','Куриная грудка — 200 г','Сливки 10% — 100 мл','Чеснок — 2 зубчика','Пармезан тёртый — 20 г','Масло растительное — 10 мл'],
+     recipe:['Паста аль денте','Грудка: нарезать кубиками, обжарить','Сливки 10% + чеснок + пармезан — соус 5 мин'],prep:'25 мин',tip:'Иногда паста со сливочным соусом — это нормально.',alts:['Ризотто с курицей','Макароны с томатной пастой']},
+  ],
+  6:[ // Сб — отдых
+    {t:'Завтрак',time:'9:00',f:'Авокадо тост с яйцами пашот и микрозеленью',k:480,p:22,fat:28,c:34,fib:8,
+     ingredients:['Авокадо — 1 шт (180 г)','Хлеб цельнозерновой — 2 ломтика (60 г)','Яйца — 2 шт (100 г)','Микрозелень или руккола — 20 г','Лимон — ¼ шт','Соль, перец — по вкусу'],
+     recipe:['Авокадо размять: лимон+соль+перец','Тост цельнозерновой','Яйца пашот сверху + микрозелень или руккола'],prep:'15 мин',tip:'Выходной — позволь себе чуть подольше позавтракать.',alts:['Яйца Бенедикт','Французский тост с йогуртом']},
+    {t:'Обед',time:'14:00',f:'Греческий салат с тунцом и яйцами',k:490,p:40,fat:26,c:18,fib:6,
+     ingredients:['Тунец консервированный — 150 г','Огурец — 100 г','Помидор — 100 г','Перец болгарский — 80 г','Маслины — 30 г','Сыр фета — 60 г','Яйца — 2 шт (100 г)','Оливковое масло — 15 мл','Лимон — ¼ шт'],
+     recipe:['Тунец консервированный','Огурец+помидор+перец+маслины+фета','Яйца вкрутую, оливковое масло+лимон'],prep:'10 мин',tip:'Лёгкий обед в выходной. Много овощей — хорошо.',alts:['Нисуаз классический','Салат с форелью и авокадо']},
+    {t:'Перекус',time:'17:00',f:'Творог с бананом, семенами льна и мёдом',k:260,p:18,fat:8,c:28,fib:4,
+     ingredients:['Творог 5% — 150 г','Банан — 1 шт (120 г)','Семена льна — 10 г','Мёд — 1 ч.л. (10 г)'],
+     recipe:['Творог 5% 150г','Банан нарезать','Семена льна 10г + мёд 1 ч.л.'],prep:'3 мин',tip:'Семена льна — омега-3 и клетчатка.',alts:['Смузи творог+банан+молоко','Йогурт + фрукты']},
+    {t:'Ужин',time:'20:00',f:'Стейк из форели с овощами гриль и рисом',k:600,p:50,fat:22,c:46,fib:6,
+     ingredients:['Форель — 200 г','Рис сухой — 80 г','Кабачок — 100 г','Перец болгарский — 80 г','Помидор — 100 г','Масло оливковое — 15 мл','Лимон — ½ шт','Укроп — 15 г'],
+     recipe:['Форель смазать маслом+лимон+укроп','На сковороде гриль 3 мин с каждой стороны','Овощи гриль: кабачок+перец+помидор','Рис отварить'],prep:'25 мин',tip:'Выходной — повод приготовить что-то вкусное.',alts:['Семга на гриле','Форель в духовке']},
+  ],
+  0:[ // Вс — отдых
+    {t:'Завтрак',time:'9:00',f:'Блинчики на кефире с творогом и ягодами',k:520,p:24,fat:14,c:70,fib:3,
+     ingredients:['Кефир — 250 мл','Яйца — 2 шт (100 г)','Мука пшеничная — 100 г','Сахар — 1 ст.л. (15 г)','Соль — щепотка','Творог 5% — 150 г','Ягоды свежие/замороженные — 100 г'],
+     recipe:['Тесто: кефир+яйца+мука+сахар+соль','Жарить тонкие блинчики','Начинка: творог 5%+сахар, ягоды сверху'],prep:'30 мин',tip:'Воскресный завтрак — сделай его вкусным.',alts:['Оладьи на кефире','Французские тосты']},
+    {t:'Обед',time:'14:00',f:'Куриный суп с домашней лапшой и зеленью',k:440,p:34,fat:12,c:44,fib:4,
+     ingredients:['Куриное бедро — 250 г','Лапша или макароны — 80 г','Морковь — 100 г','Картофель — 150 г','Лук репчатый — 80 г','Укроп — 15 г','Петрушка — 15 г','Лавровый лист — 1 шт'],
+     recipe:['Куриный бульон из бедра 40 мин','Домашняя лапша или макароны','Морковь+картошка+лук, зелень в конце'],prep:'50 мин',tip:'Воскресный обед — повод сварить настоящий суп.',alts:['Борщ','Уха из форели']},
+    {t:'Перекус',time:'17:00',f:'Орехи и сухофрукты с йогуртом',k:280,p:10,fat:16,c:26,fib:3,
+     ingredients:['Греческий йогурт — 100 г','Грецкие орехи — 20 г','Миндаль — 10 г','Курага — 3 шт (30 г)','Изюм — 1 ст.л. (15 г)'],
+     recipe:['Греческий йогурт 100г','Грецкие орехи 20г + миндаль 10г','Курага 3 шт + изюм 1 ст.л.'],prep:'2 мин',tip:'Орехи + сухофрукты — идеальный перекус выходного дня.',alts:['Мюсли с молоком','Творог с фруктами']},
+    {t:'Ужин',time:'19:00',f:'Запечённые куриные бёдра с гречкой и овощами',k:580,p:48,fat:20,c:52,fib:7,
+     ingredients:['Куриные бёдра — 250 г','Гречка сухая — 100 г','Брокколи — 150 г','Морковь — 100 г','Горчица — 1 ч.л.','Соевый соус — 1 ст.л.','Чеснок — 2 зубчика'],
+     recipe:['Бёдра: горчица+соевый соус+чеснок, 35 мин 190°','Гречка отварить','Брокколи+морковь на пару или запечь рядом'],prep:'40 мин',tip:'Запечь рядом — один поддон, минимум грязной посуды.',alts:['Курица с рисом','Бёдра с картофелем']},
+  ],
+};
+
+const SHOP = {
+  train:['Куриная грудка 200г','Гречка / рис','Яйца 3–4 шт','Творог 200г','Бананы','Овсянка 100г','Огурец, помидор','Тунец консерва'],
+  rest: ['Куриная грудка 180г','Форель / тунец 200г','Яйца 3 шт','Творог 150г','Авокадо','Листья салата','Гречка','Зелень'],
+};
+const MEAL_VAKHTA = {
+  0:[{t:'Завтрак',time:'7:30',f:'Овсянка с орехами и сухофруктами',k:420,p:14,fat:14,c:58,fib:6,recipe:['Овсянку залить кипятком','Грецкие орехи 20г + курага 3 шт'],prep:'5 мин',tip:'Медленные углеводы на весь день.',alts:['Каша с бананом','Геркулес с мёдом']},{t:'Перекус',time:'10:30',f:'Творог с бананом',k:230,p:20,fat:5,c:28,fib:2,recipe:['Творог 5% 150г','Банан нарезать'],prep:'2 мин',tip:'Белок + быстрые углеводы.',alts:['Йогурт + яблоко']},{t:'Обед',time:'13:00',f:'Тунец консервированный с гречкой и огурцом',k:520,p:42,fat:12,c:54,fib:6,recipe:['Гречку отварить','Тунец консервированный — слить','Огурец + зелень'],prep:'20 мин',tip:'Тунец + гречка — идеальное соотношение БЖУ на вахте.',alts:['Паштет из тунца + рис']},{t:'Полдник',time:'16:00',f:'Орехи и сухофрукты',k:180,p:5,fat:12,c:16,fib:2,recipe:['Грецкие орехи 20г','Курага или финики 3 шт'],prep:'0 мин',tip:'Калорийный перекус без готовки.',alts:['Протеиновый батончик']},{t:'Ужин',time:'19:00',f:'Куриная грудка консервированная с рисом',k:480,p:38,fat:8,c:56,fib:3,recipe:['Рис отварить','Куриная грудка консервированная','Добавить зелень если есть'],prep:'20 мин',tip:'На вахте без кухни — консервы выручают.',alts:['Тунец + макароны']}],
+  1:[{t:'Завтрак',time:'7:30',f:'Яйца вкрутую с хлебцами и авокадо',k:380,p:22,fat:20,c:24,fib:4,recipe:['3 яйца отварить','Авокадо размять с лимоном','Хлебцы рисовые'],prep:'12 мин',tip:'Яйца — лучший белок на вахте.',alts:['Омлет если есть плита']},{t:'Перекус',time:'10:30',f:'Творог с орехами',k:220,p:22,fat:12,c:7,fib:1,recipe:['Творог 5% 150г','Грецкие орехи 15г'],prep:'2 мин',tip:'Белок без готовки.',alts:['Греческий йогурт']},{t:'Обед',time:'13:00',f:'Паста с тунцом и томатным соусом',k:600,p:44,fat:14,c:72,fib:5,recipe:['Паста отварить','Тунец консервированный','Томатный соус — добавить'],prep:'15 мин',tip:'Быстро и сытно.',alts:['Рис с тунцом']},{t:'Полдник',time:'16:00',f:'Протеиновый батончик или орехи',k:200,p:15,fat:10,c:16,fib:2,recipe:['Батончик или орехи 30г'],prep:'0 мин',tip:'Удобно на вахте.',alts:['Сухофрукты + орехи']},{t:'Ужин',time:'19:00',f:'Гречка с тушёнкой или консервированной курицей',k:500,p:36,fat:16,c:52,fib:5,recipe:['Гречку залить кипятком на 15 мин','Тушёнка или куриная консерва','Добавить сушёный укроп'],prep:'20 мин',tip:'Классика вахты.',alts:['Рис с тушёнкой']}],
+  2:[{t:'Завтрак',time:'7:30',f:'Геркулес с чиа и сухофруктами',k:400,p:14,fat:10,c:62,fib:9,recipe:['Геркулес залить кипятком','Чиа 10г','Курага 3 шт + корица'],prep:'5 мин',tip:'Клетчатка + омега-3 с утра.',alts:['Овсянка с орехами']},{t:'Перекус',time:'10:30',f:'Яйцо вкрутую + хлебцы',k:180,p:14,fat:7,c:16,fib:1,recipe:['2 яйца отварить','Хлебцы 3 шт'],prep:'10 мин',tip:'Белок без суеты.',alts:['Творог 100г']},{t:'Обед',time:'13:00',f:'Рис с консервированной рыбой и зеленью',k:510,p:38,fat:12,c:56,fib:4,recipe:['Рис отварить','Консервированная рыба — слить','Зелень сушёная или свежая'],prep:'20 мин',tip:'Полный приём пищи без сложных ингредиентов.',alts:['Гречка с тунцом']},{t:'Полдник',time:'16:00',f:'Семена чиа с йогуртом',k:170,p:8,fat:7,c:18,fib:5,recipe:['Йогурт 100г','Чиа 10г — замочить на 15 мин'],prep:'15 мин',tip:'Клетчатка и сытость.',alts:['Творог 100г']},{t:'Ужин',time:'19:00',f:'Макароны с паштетом из тунца',k:520,p:36,fat:16,c:58,fib:4,recipe:['Макароны отварить','Паштет из тунца — намазать','Добавить оливковое масло'],prep:'15 мин',tip:'Просто и вкусно.',alts:['Рис с тунцом']}],
+};
+// Fill missing days
+for(let i=3;i<7;i++) MEAL_VAKHTA[i]=MEAL_VAKHTA[i%3];
+
+// ── STATE ─────────────────────────────────────────────────────
+let offset=0, calOff=0, currentScreen='today';
+let shifts=[], tasks=[], goals={}, clHistory=[], progLog={};
+let activeM=null, trainTab='ex', trainData=null;
+let pendingCtxDiff=null, pendingCtxDk=null;
+let addTaskDk=null;
+let pressTimer=null;
+// Для уведомлений
+let lastNotifiedDate = '';
+let notificationInterval = null;
+let workoutNotifiedToday = false;
+
+// ── UTILS ─────────────────────────────────────────────────────
+function today(){ const n=new Date(); return new Date(n.getFullYear(),n.getMonth(),n.getDate()); }
+function addD(b,n){ const d=new Date(b); d.setDate(d.getDate()+n); return d; }
+function same(a,b){ return a.toDateString()===b.toDateString(); }
+function pad(n){ return String(n).padStart(2,'0'); }
+function dateKey(d){ return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function keyToDate(k){ const [y,m,d]=k.split('-'); return new Date(+y,+m-1,+d); }
+function trainIdx(date){ let c=0,d=new Date(START); while(d<=date){if(GYM.includes(d.getDay()))c++;d.setDate(d.getDate()+1);} return(c-1)%3; }
+
+function isInShift(date){ const dk=dateKey(date); return shifts.some(s=>s.start&&dk>=s.start&&(!s.end||dk<=s.end)); }
+function isShiftStart(date){ const dk=dateKey(date); return shifts.some(s=>s.start===dk); }
+function isShiftEnd(date)  { const dk=dateKey(date); return shifts.some(s=>s.end===dk); }
+function getCurrentMode(date){ return isInShift(date)?'shift':'gym'; }
+
+function getVakhtaTrainDay(date){
+  const dk=dateKey(date);
+  for(const s of shifts){
+    if(!s.start||dk<s.start||(s.end&&dk>s.end)) continue;
+    const dayN=Math.round((keyToDate(dk)-keyToDate(s.start))/86400000);
+    const week=Math.floor(dayN/7), dayInWeek=dayN%7;
+    if(week%2===0){ if(dayInWeek===1)return 'A'; if(dayInWeek===3)return 'B'; }
+    else { if(dayInWeek===0)return 'B'; if(dayInWeek===2)return 'A'; if(dayInWeek===4)return 'B'; }
+    return null;
+  }
+  return null;
+}
+
+function daysUntilChange(date){
+  const dk=dateKey(date); let nearest=null,label='';
+  for(const s of shifts){
+    if(s.start&&s.start>dk){const d=Math.round((keyToDate(s.start)-date)/86400000);if(nearest===null||d<nearest){nearest=d;label='до вахты';}}
+    if(s.end&&s.end>dk){const d=Math.round((keyToDate(s.end)-date)/86400000)+1;if(nearest===null||d<nearest){nearest=d;label='до возвращения';}}
+  }
+  return nearest!==null?`${nearest} дн. ${label}`:'';
+}
+
+function getMealsForDay(date){
+  if(getCurrentMode(date)==='shift') return MEAL_VAKHTA[date.getDay()]||MEAL_VAKHTA[2];
+  const wd=date.getDay(); return MEAL_WEEK[wd]||(GYM.includes(wd)?MEAL_WEEK[1]:MEAL_WEEK[2]);
+}
+
+function getTasksForWeek(ref){
+  const mon=new Date(ref); mon.setDate(ref.getDate()-((ref.getDay()+6)%7));
+  const sun=addD(mon,6);
+  return tasks.filter(t=>t.date>=dateKey(mon)&&t.date<=dateKey(sun)).sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+}
+
+// ── PERSISTENCE ───────────────────────────────────────────────
+function saveState(){
+  try{
+    localStorage.setItem('plan-shifts',JSON.stringify(shifts));
+    localStorage.setItem('plan-goals', JSON.stringify(goals));
+    localStorage.setItem('plan-tasks', JSON.stringify(tasks));
+    localStorage.setItem('plan-clhist',JSON.stringify(clHistory));
+    localStorage.setItem('plan-prog',  JSON.stringify(progLog));
+  }catch(e){}
+}
+function loadState(){
+  try{
+    const s=localStorage.getItem('plan-shifts'); if(s)shifts=JSON.parse(s);
+    const g=localStorage.getItem('plan-goals');  if(g)goals=JSON.parse(g);
+    const t=localStorage.getItem('plan-tasks');  if(t)tasks=JSON.parse(t);
+    const c=localStorage.getItem('plan-clhist'); if(c)clHistory=JSON.parse(c);
+    const p=localStorage.getItem('plan-prog');   if(p)progLog=JSON.parse(p);
+  }catch(e){}
+}
+
+// ── CLOCK ─────────────────────────────────────────────────────
+function tick(){ document.getElementById('hdr-time').textContent=pad(new Date().getHours())+':'+pad(new Date().getMinutes()); }
+
+// ── SETTINGS ─────────────────────────────────────────────────
+function setTheme(t,btn){
+  document.body.className=document.body.className.replace(/theme-\w+/,'theme-'+t);
+  document.querySelectorAll('.theme-btn').forEach(b=>b.classList.remove('on'));
+  btn.classList.add('on');
+}
+function setFont(f,btn){
+  ['font-dm','font-outfit'].forEach(c=>document.body.classList.remove(c));
+  if(f)document.body.classList.add(f);
+  document.querySelectorAll('.set-btn').forEach(b=>{if(['Segoe','Trebuchet','Century'].includes(b.textContent))b.classList.remove('on');});
+  btn.classList.add('on');
+}
+
+// ── NAVIGATION ───────────────────────────────────────────────
+function switchScreen(name){
+  document.querySelectorAll('.screen').forEach(s=>s.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('on'));
+  document.getElementById('screen-'+name).classList.add('active');
+  document.getElementById('nav-'+name).classList.add('on');
+  currentScreen=name;
+  if(name==='today')     renderToday();
+  if(name==='nutrition') renderNutrition();
+  if(name==='tasks')     renderTasks();
+  if(name==='progress')  renderProgress();
+  if(name==='more')      renderMore();
+}
+
+function shiftDay(d){ offset=d===0?0:offset+d; renderAll(); }
+
+function setOffset(newOffset){
+  offset = newOffset;
+  renderAll();
+}
+
+// ── SHEETS ───────────────────────────────────────────────────
+function openSheet(id){
+  const sheet=document.getElementById(id);
+  const overlay=document.getElementById(id.replace('-sheet','-overlay'));
+  if(sheet) sheet.classList.add('open');
+  if(overlay) overlay.classList.add('open');
+  if(id==='cal-sheet') renderCal();
+  if(id==='cl-sheet')  renderCLSheet();
+}
+function closeSheet(id){
+  const sheet=document.getElementById(id);
+  const overlay=document.getElementById(id.replace('-sheet','-overlay'));
+  if(sheet) sheet.classList.remove('open');
+  if(overlay) overlay.classList.remove('open');
+}
+
+// ── CALENDAR ─────────────────────────────────────────────────
+function calShift(d){ calOff+=d; renderCal(); }
+function renderCal(){
+  const td=today(),cur=addD(td,offset);
+  const base=new Date(td.getFullYear(),td.getMonth()+calOff,1);
+  document.getElementById('cal-title-lbl').textContent=MSHORT[base.getMonth()]+' '+base.getFullYear();
+  const fd=base.getDay(),sm=(fd===0)?6:fd-1,dim=new Date(base.getFullYear(),base.getMonth()+1,0).getDate();
+  let h='';
+  for(let i=0;i<sm;i++){const d=new Date(base.getFullYear(),base.getMonth(),-(sm-1-i));h+=`<div class="cd om"><span>${d.getDate()}</span></div>`;}
+  for(let i=1;i<=dim;i++){
+    const d=new Date(base.getFullYear(),base.getMonth(),i);
+    const diff=Math.round((d-td)/86400000);
+    const iT=same(d,td),iC=same(d,cur),iG=GYM.includes(d.getDay())&&getCurrentMode(d)==='gym';
+    const iSS=isShiftStart(d),iSE=isShiftEnd(d),iIS=isInShift(d);
+    const dayTasks=tasks.filter(t=>t.date===dateKey(d));
+    const cls=['cd',iC?'sel':'',iT&&!iC?'td':'',iG&&!iC&&!iSS&&!iSE?'gym-d':'',iSS&&!iC?'shift-s':'',iSE&&!iSS&&!iC?'shift-e':'',iIS&&!iSS&&!iSE&&!iC?'in-sh':''].filter(Boolean).join(' ');
+    const dots=dayTasks.length?`<div class="cd-tasks">${Array(Math.min(dayTasks.length,3)).fill('<div class="cd-tdot"></div>').join('')}</div>`:'';
+    h+=`<div class="${cls}" onmousedown="calDayPress(${diff})" onmouseup="calDayRelease(${diff})" ontouchstart="calDayPress(${diff})" ontouchend="calDayRelease(${diff})"><span>${i}</span>${dots}</div>`;
+  }
+  const rem=(7-((sm+dim)%7))%7;
+  for(let i=1;i<=rem;i++)h+=`<div class="cd om"><span>${i}</span></div>`;
+  document.getElementById('cal-days').innerHTML=h;
+}
+
+function calDayPress(diff){ pressTimer=setTimeout(()=>{ pressTimer=null; openCtxMenu(diff); },500); }
+function calDayRelease(diff){ if(pressTimer){ clearTimeout(pressTimer); pressTimer=null; jumpTo(diff); } }
+function jumpTo(diff){ offset=diff; closeSheet('cal-sheet'); calOff=0; renderAll(); }
+
+function openCtxMenu(diff){
+  const d=addD(today(),diff);
+  pendingCtxDk=dateKey(d); pendingCtxDiff=diff;
+  const label=d.getDate()+' '+MONTHS[d.getMonth()];
+  document.getElementById('ctx-date-lbl').textContent=label;
+  const iSS=isShiftStart(d),iSE=isShiftEnd(d);
+  document.getElementById('ctx-body').innerHTML=`
+    <div style="display:flex;flex-direction:column;gap:8px">
+      <button class="btn-secondary" style="text-align:left;padding:12px 16px;font-size:14px" onclick="startAddTask('${pendingCtxDk}')">📋 Добавить задачу</button>
+      <button class="btn-secondary" style="text-align:left;padding:12px 16px;font-size:14px;border-color:rgba(230,126,34,.4);color:#EF9F27" onclick="markShift('start','${pendingCtxDk}')">🚀 Начало вахты</button>
+      <button class="btn-secondary" style="text-align:left;padding:12px 16px;font-size:14px;border-color:rgba(192,57,43,.4);color:#E74C3C" onclick="markShift('end','${pendingCtxDk}')">🏠 Конец вахты</button>
+      ${iSS||iSE?`<button class="btn-secondary" style="text-align:left;padding:12px 16px;font-size:14px" onclick="markShift('clear','${pendingCtxDk}')">✕ Снять метку вахты</button>`:''}
+    </div>`;
+  closeSheet('cal-sheet');
+  openSheet('ctx-sheet');
+}
+
+function markShift(action,dk){
+  closeSheet('ctx-sheet');
+  if(action==='clear'){ shifts=shifts.filter(s=>s.start!==dk&&s.end!==dk); shifts.forEach(s=>{ if(s.end===dk)s.end=null; }); shifts=shifts.filter(s=>s.start); }
+  else if(action==='start'){ if(!shifts.find(s=>!s.end&&s.start<=dk)) shifts.push({start:dk,end:null}); }
+  else if(action==='end'){ const o=shifts.find(s=>!s.end&&s.start<=dk); if(o)o.end=dk; else shifts.push({start:dk,end:dk}); }
+  saveState(); renderAll();
+}
+
+// ── ADD TASK ─────────────────────────────────────────────────
+function startAddTask(dk){ addTaskDk=dk; closeSheet('ctx-sheet'); document.getElementById('atask-name').value=''; document.getElementById('atask-time').value=''; document.getElementById('atask-desc').value=''; openSheet('addtask-sheet'); }
+function confirmAddTask(){
+  const name=document.getElementById('atask-name').value.trim();
+  if(!name) return;
+  tasks.push({id:Date.now().toString(36)+Math.random().toString(36).slice(2),date:addTaskDk,time:document.getElementById('atask-time').value.trim()||'',name,desc:document.getElementById('atask-desc').value.trim()||''});
+  tasks.sort((a,b)=>a.date.localeCompare(b.date)||a.time.localeCompare(b.time));
+  closeSheet('addtask-sheet'); saveState(); renderAll();
+}
+
+// ── GOALS ────────────────────────────────────────────────────
+function togGoal(key){
+  const k=addD(today(),offset).toDateString()+'_'+key;
+  goals[k]=!goals[k]; saveState(); renderGoals();
+}
+function renderGoals(){
+  const cur=addD(today(),offset),dk=cur.toDateString();
+  const mode=getCurrentMode(cur),isG=mode==='gym'&&GYM.includes(cur.getDay());
+  const isSunday=cur.getDay()===0;
+  const weekly=isSunday?['⚖ Взвеситься','📏 Снять замеры']:[];
+  const items=mode==='shift'
+    ?['🧘 PRI утром','💧 Вода 2л','🍳 Завтрак','🥩 Обед','🥗 Ужин','😴 Сон 8ч',...weekly]
+    :isG
+      ?['🏋 Тренировка','🧘 PRI утром','🍳 Завтрак','🥩 Обед','🥗 Ужин','💧 Вода 2.5л','😴 Сон 8ч',...weekly]
+      :['🧘 PRI утром','💻 Chin tuck','🍳 Завтрак','🥗 Ужин','💧 Вода 2.5л','😴 Сон 8ч',...weekly];
+  const el=document.getElementById('goals-chips');
+  if(el) el.innerHTML=items.map(item=>{
+    const done=!!goals[dk+'_'+item],isW=weekly.includes(item);
+    return `<div class="gchip${done?' done':''}${isW?' weekly':''}" onclick="togGoal('${item}')">${done?'✓':'○'} ${item}</div>`;
+  }).join('');
+}
+
+// ── TRAIN SHEET ──────────────────────────────────────────────
+function openTrainSheet(data){ trainData=data; trainTab='ex'; renderTrainSheet(); openSheet('train-sheet'); }
+function setTrainTab(t){ trainTab=t; renderTrainSheet(); }
+function renderTrainSheet(){
+  if(!trainData) return;
+  const isGym=trainData.type==='gym';
+  const t=isGym?TRAINS[trainData.idx]:VAKHTA[trainData.vType];
+  const warmup=isGym?WARMUPS[trainData.idx]:t.warmup;
+  const cooldown=isGym?COOLDOWNS[trainData.idx]:t.cooldown;
+  document.getElementById('train-sheet-title').textContent=t.name;
+  // tabs active state
+  document.querySelectorAll('#train-tabs .sheet-tab').forEach((b,i)=>{
+    b.classList.toggle('on',['warm','ex','cool'][i]===trainTab);
+  });
+  let html='';
+  if(trainTab==='warm'){
+    html=`<div class="wc-list">${warmup.map((w,i)=>`<div class="wc-item wc-warm"><div class="wc-num">${i+1}</div><div><div class="wc-name">${w.n}</div><div class="wc-desc">${w.d}</div></div></div>`).join('')}</div>
+    <div class="wc-note" style="background:rgba(241,196,15,.07);border:0.5px solid rgba(241,196,15,.2);color:rgba(241,196,15,.8);margin-top:10px">⏱ 8–12 мин. Не пропускай — снижает риск травм.</div>`;
+  } else if(trainTab==='cool'){
+    html=`<div class="wc-list">${cooldown.map((w,i)=>`<div class="wc-item wc-cool"><div class="wc-num">${i+1}</div><div><div class="wc-name">${w.n}</div><div class="wc-desc">${w.d}</div></div></div>`).join('')}</div>
+    <div class="wc-note" style="background:rgba(46,117,182,.07);border:0.5px solid rgba(46,117,182,.2);color:rgba(133,183,235,.8);margin-top:10px">⏱ 8–10 мин. Ускоряет восстановление.</div>`;
+  } else {
+    const color=t.color||'#2E75B6';
+    html=t.exercises.map((e,i)=>{
+      const tech=(e.tech||[]).map(pt=>`<li>${pt}</li>`).join('');
+      const warn=e.warn&&e.warn_text?`<div class="warn-box">⚠ ${e.warn_text}</div>`:'';
+      const tip=e.tip?`<div class="tip-box">💡 ${e.tip}</div>`:'';
+      const alts=(e.alts||[]).length?`<div class="block-lbl">Альтернативы</div><div class="alts-wrap">${e.alts.map(a=>`<span class="alt-tag">${a}</span>`).join('')}</div>`:'';
+      return `<div class="ex-detail" style="border-left:3px solid ${color};padding-left:12px;margin-bottom:12px">
+        <div class="ex-detail-name">${e.n.replace(' ⚠','')}</div>
+        <div class="ex-schema-pill">${e.s}</div>
+        <div style="display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px">${(e.worked||[]).map(m=>`<span class="alt-tag">${m}</span>`).join('')}</div>
+        <div class="sets-grid">
+          <div class="set-box"><div class="set-val">${e.schema.sets}</div><div class="set-lbl">подходов</div></div>
+          <div class="set-box"><div class="set-val">${e.schema.reps}</div><div class="set-lbl">повторений</div></div>
+          <div class="set-box"><div class="set-val">${e.schema.rest}</div><div class="set-lbl">отдых</div></div>
+        </div>
+        <div class="block-lbl">Техника</div><ul class="tech-list">${tech}</ul>
+        ${warn}${tip}${alts}
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('train-sheet-body').innerHTML=html;
+}
+
+// ── MEAL SHEET ───────────────────────────────────────────────
+function openMealSheet(idx){
+  const cur=addD(today(),offset);
+  const meals=getMealsForDay(cur);
+  const m=meals[idx];
+  document.getElementById('meal-sheet-title').textContent=m.t;
+  const ri=(m.recipe||[]).map(r=>`<li>${r}</li>`).join('');
+  const at=(m.alts||[]).map(a=>`<span class="alt-tag">${a}</span>`).join('');
+
+  // Ingredient gramms from recipe
+  const gramNote=m.prep?`<div style="font-size:12px;color:var(--text3);margin-bottom:10px">⏱ ${m.prep}</div>`:'';
+
+  document.getElementById('meal-sheet-body').innerHTML=`
+    <div class="bju-row">
+      <div class="bju-box"><div class="bju-v">${m.p||'—'}г</div><div class="bju-l">белок</div></div>
+      <div class="bju-box"><div class="bju-v">${m.fat||'—'}г</div><div class="bju-l">жиры</div></div>
+      <div class="bju-box"><div class="bju-v">${m.c||'—'}г</div><div class="bju-l">углев.</div></div>
+      <div class="bju-box"><div class="bju-v">${m.fib||'—'}г</div><div class="bju-l">клетч.</div></div>
+      <div class="bju-box"><div class="bju-v">${m.k}</div><div class="bju-l">ккал</div></div>
+    </div>
+    ${gramNote}
+    ${(m.ingredients||[]).length?`<div class="block-lbl">Ингредиенты</div><ul class="recipe-list">${(m.ingredients).map(i=>`<li>${i}</li>`).join('')}</ul>`:''}
+    ${ri?`<div class="block-lbl" style="margin-top:10px">Рецепт</div><ul class="recipe-list">${ri}</ul>`:''}
+    ${m.tip?`<div class="tip-box" style="margin-top:10px">💡 ${m.tip}</div>`:''}
+    ${at?`<div class="block-lbl" style="margin-top:12px">Альтернативы</div><div class="alt-row">${at}</div>`:''}`;
+  openSheet('meal-sheet');
+}
+
+// ── CHECKLIST ────────────────────────────────────────────────
+function renderCLSheet(){
+  const cur=addD(today(),offset),dk=dateKey(cur);
+  const ex=clHistory.find(r=>r.date===dk)||{};
+  document.getElementById('cl-weight').value=ex.weight||'';
+  document.getElementById('cl-chest').value=ex.chest||'';
+  document.getElementById('cl-waist').value=ex.waist||'';
+  document.getElementById('cl-arm').value=ex.arm||'';
+  document.getElementById('cl-kcal').value=ex.kcal||'';
+  document.getElementById('cl-sleep').value=ex.sleep||'';
+  document.getElementById('cl-mood').value=ex.mood||'';
+  const hist=clHistory.slice(0,8).map(r=>{
+    const d=keyToDate(r.date),vals=[];
+    if(r.weight)vals.push(`${r.weight}кг`);
+    if(r.chest)vals.push(`г${r.chest}`);
+    if(r.waist)vals.push(`т${r.waist}`);
+    if(r.sleep)vals.push(`сн${r.sleep}ч`);
+    if(r.mood)vals.push('★'.repeat(r.mood));
+    return `<div class="cl-hist-row"><span class="cl-hist-date">${d.getDate()} ${MONTHS[d.getMonth()]}</span><div class="cl-hist-vals">${vals.map(v=>`<span class="cl-hist-val">${v}</span>`).join('')}</div></div>`;
+  }).join('');
+  document.getElementById('cl-hist-list').innerHTML=hist||'<div style="font-size:12px;color:var(--text3)">Записей нет</div>';
+}
+function saveCL(){
+  const cur=addD(today(),offset),dk=dateKey(cur);
+  const rec={date:dk,weight:parseFloat(document.getElementById('cl-weight').value)||null,chest:parseFloat(document.getElementById('cl-chest').value)||null,waist:parseFloat(document.getElementById('cl-waist').value)||null,arm:parseFloat(document.getElementById('cl-arm').value)||null,kcal:parseInt(document.getElementById('cl-kcal').value)||null,sleep:parseFloat(document.getElementById('cl-sleep').value)||null,mood:parseInt(document.getElementById('cl-mood').value)||null};
+  const idx=clHistory.findIndex(r=>r.date===dk);
+  if(idx>=0)clHistory[idx]=rec; else clHistory.unshift(rec);
+  clHistory.sort((a,b)=>b.date.localeCompare(a.date));
+  saveState(); renderCLSheet();
+  const btn=document.querySelector('#cl-sheet .btn-primary');
+  if(btn){btn.textContent='✓ Сохранено';setTimeout(()=>btn.textContent='Сохранить',1500);}
+}
+
+// ── PROGRESS SCREEN ──────────────────────────────────────────
+let progDayIdx=0;
+function renderProgress(){
+  const cur=addD(today(),offset);
+  const isG=!isInShift(cur)&&GYM.includes(cur.getDay());
+  if(isG) progDayIdx=trainIdx(cur);
+  const tabs=TRAINS.map((t,i)=>`<button class="prog-dtab${i===progDayIdx?' on':''}" style="--pd-col:${t.color}" onclick="progDayIdx=${i};renderProgress()">${t.short} ${t.name.split('—')[1]?.trim()||''}</button>`).join('');
+  const t=TRAINS[progDayIdx];
+  const dk=dateKey(cur);
+  const rows=t.exercises.map((e,ei)=>{
+    const key=`${dk}_${progDayIdx}_${ei}`;
+    const saved=progLog[key]||[];
+    const sets=e.schema.sets||3;
+    const allKeys=Object.keys(progLog).filter(k=>k.includes(`_${progDayIdx}_${ei}`));
+    let best=0; allKeys.forEach(k=>progLog[k].forEach(s=>{if(s.w>best)best=s.w;}));
+    const cols=Array.from({length:sets},(_,si)=>{
+      const sv=saved[si]||{};
+      return `<div class="prog-set-col">
+        <div class="prog-set-lbl">Под.${si+1}</div>
+        <input class="prog-inp" type="number" min="0" step="0.5" placeholder="кг" value="${sv.w||''}" id="mpw_${ei}_${si}">
+        <input class="prog-inp" type="number" min="0" step="1" placeholder="пов" value="${sv.r||''}" id="mpr_${ei}_${si}" style="margin-top:3px;color:rgba(133,183,235,.8)">
+        <div class="prog-best">${best>0?best+'кг':''}</div>
+      </div>`;
+    }).join('');
+    return `<div class="prog-ex">
+      <div class="prog-ex-hdr">
+        <span class="prog-ex-name" style="border-left-color:${t.color}">${e.n.replace(' ⚠','')}</span>
+        <span class="prog-ex-schema">${e.s}</span>
+      </div>
+      <div class="prog-sets-grid">${cols}</div>
+    </div>`;
+  }).join('');
+  // History
+  const dates=[...new Set(Object.keys(progLog).filter(k=>k.includes(`_${progDayIdx}_`)).map(k=>k.split('_').slice(0,3).join('-')))].sort().reverse().slice(0,6);
+  const hist=dates.map(dk2=>{
+    const d=keyToDate(dk2);
+    const s=t.exercises.map((e,ei)=>{const sv=progLog[`${dk2}_${progDayIdx}_${ei}`]||[];const mw=Math.max(...sv.map(x=>x.w||0));return mw?`${e.n.split(' ')[0]} ${mw}кг`:'';}).filter(Boolean).join(' · ');
+    return `<div class="prog-hist-item"><span class="prog-hist-date">${d.getDate()} ${MONTHS[d.getMonth()]}</span><span class="prog-hist-sets">${s||'—'}</span></div>`;
+  }).join('');
+  document.getElementById('progress-content').innerHTML=`
+    <div class="card-lbl" style="margin-bottom:8px">Выбери тренировочный день</div>
+    <div class="prog-day-tabs">${tabs}</div>
+    <div style="margin-bottom:12px"><button class="btn-primary" onclick="saveProgress()">Сохранить</button></div>
+    ${rows}
+    <div class="block-lbl" style="margin-top:16px">История</div>
+    ${hist||'<div style="font-size:12px;color:var(--text3)">Записей нет</div>'}`;
+}
+function saveProgress(){
+  const t=TRAINS[progDayIdx];
+  const dk=dateKey(addD(today(),offset));
+  t.exercises.forEach((e,ei)=>{
+    const sets=e.schema.sets||3,arr=[];
+    for(let si=0;si<sets;si++){
+      const w=parseFloat(document.getElementById(`mpw_${ei}_${si}`)?.value)||0;
+      const r=parseInt(document.getElementById(`mpr_${ei}_${si}`)?.value)||0;
+      arr.push({w,r});
+    }
+    if(arr.some(s=>s.w||s.r)) progLog[`${dk}_${progDayIdx}_${ei}`]=arr;
+  });
+  saveState();
+  const btn=document.querySelector('#screen-progress .btn-primary');
+  if(btn){btn.textContent='✓ Сохранено';setTimeout(()=>{btn.textContent='Сохранить';renderProgress();},1400);}
+}
+
+// ── TASKS SCREEN ─────────────────────────────────────────────
+function renderTasks(){
+  const td=today(),cur=addD(td,offset);
+  const weekTasks=getTasksForWeek(cur);
+  const overdue=tasks.filter(t=>t.date<dateKey(td)).sort((a,b)=>a.date.localeCompare(b.date));
+  let html='';
+  // Add task button
+  html+=`<div style="margin-bottom:12px"><button class="btn-secondary" style="width:100%" onclick="startAddTask('${dateKey(cur)}')">+ Добавить задачу</button></div>`;
+  if(overdue.length){
+    html+=`<div class="card"><div class="card-lbl" style="color:rgba(231,76,60,.8)">⚠ Просроченные</div>`;
+    html+=overdue.map(t=>taskCard(t,td)).join('');
+    html+=`</div>`;
+  }
+  if(weekTasks.length){
+    html+=`<div class="card"><div class="card-lbl">Эта неделя</div>`;
+    html+=weekTasks.map(t=>taskCard(t,td)).join('');
+    html+=`</div>`;
+  }
+  const future=tasks.filter(t=>{ const d=keyToDate(t.date); const mon=new Date(cur); mon.setDate(cur.getDate()-((cur.getDay()+6)%7)); const sun=addD(mon,6); return d>sun&&t.date>=dateKey(td); }).sort((a,b)=>a.date.localeCompare(b.date));
+  if(future.length){
+    html+=`<div class="card"><div class="card-lbl">Позже</div>`;
+    html+=future.map(t=>taskCard(t,td)).join('');
+    html+=`</div>`;
+  }
+  if(!overdue.length&&!weekTasks.length&&!future.length)
+    html+=`<div class="card" style="text-align:center;padding:30px 15px;color:var(--text3)">Задач нет.<br>Нажми «Добавить задачу» или удержи дату в календаре.</div>`;
+  document.getElementById('tasks-content').innerHTML=html;
+}
+function taskCard(t,td){
+  const d=keyToDate(t.date),diff=Math.round((d-td)/86400000);
+  const colors={'-1':'#E74C3C','0':'#E67E22','1':'#F1C40F','other':'rgba(255,255,255,.35)'};
+  const c=diff<0?colors['-1']:diff===0?colors['0']:diff<=3?colors['1']:colors['other'];
+  const lbl=diff<0?'Просрочено':diff===0?'Сегодня':diff===1?'Завтра':DAYS[d.getDay()]+' '+d.getDate()+' '+MONTHS[d.getMonth()];
+  return `<div class="task-item">
+    <div class="task-dot" style="background:${c}"></div>
+    <div style="flex:1">
+      <div class="task-name">${t.name}</div>
+      <div class="task-meta">${lbl}${t.time?' · '+t.time:''}</div>
+      ${t.desc?`<div style="font-size:12px;color:var(--text2);margin-top:3px;line-height:1.5">${t.desc}</div>`:''}
+    </div>
+    <button onclick="deleteTask('${t.id}')" style="background:none;border:none;color:var(--text3);font-size:16px;cursor:pointer;padding:4px 6px">✕</button>
+  </div>`;
+}
+function deleteTask(id){ tasks=tasks.filter(t=>t.id!==id); saveState(); renderTasks(); }
+
+// ── MORE SCREEN ──────────────────────────────────────────────
+function renderMore(){
+  const cur=addD(today(),offset);
+  const tmr=addD(today(),offset+1);
+  const tmrMeals=getMealsForDay(tmr);
+
+  // Собираем все ингредиенты из завтрашних блюд
+  const allIngredients=[];
+  tmrMeals.forEach(m=>{
+    if(m.ingredients&&m.ingredients.length){
+      m.ingredients.forEach(ing=>allIngredients.push(ing));
+    }
+  });
+
+  // Если нет ингредиентов — fallback на старый список
+  const isGtmr=!isInShift(tmr)&&GYM.includes(tmr.getDay());
+  const fallbackItems=SHOP[isGtmr?'train':'rest'];
+
+  let shopHtml='';
+  if(allIngredients.length){
+    // Группируем по приёмам пищи
+    shopHtml=tmrMeals.map(m=>{
+      if(!m.ingredients||!m.ingredients.length) return '';
+      const items=m.ingredients.map(i=>`<span class="shop-tag">${i}</span>`).join('');
+      return `<div style="margin-bottom:10px">
+        <div style="font-size:10px;font-weight:600;color:var(--text3);text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px">${m.t} · ${m.time||''} — ${m.f}</div>
+        <div class="shop-wrap">${items}</div>
+      </div>`;
+    }).filter(Boolean).join('<div class="div"></div>');
+  } else {
+    shopHtml=`<div class="shop-wrap">${fallbackItems.map(i=>`<span class="shop-tag">${i}</span>`).join('')}</div>`;
+  }
+
+  document.getElementById('more-content').innerHTML=`
+    <div class="card">
+      <div class="card-lbl">🛒 Закупки на завтра — ${tmr.getDate()} ${MONTHS[tmr.getMonth()]}</div>
+      ${shopHtml}
+    </div>
+    <div class="card">
+      <div class="card-lbl">📊 Показатели дня</div>
+      <button class="btn-primary" onclick="openSheet('cl-sheet')">Открыть чек-лист</button>
+    </div>
+    <div class="card">
+      <div class="card-lbl">ℹ Справка</div>
+      <div class="tip-row"><span class="tip-i">🧘</span><span class="tip-t">PRI утром 10 мин — 90/90 crossover, Adductor pullback, Knee-to-knee.</span></div>
+      <div class="tip-row"><span class="tip-i">💻</span><span class="tip-t">Chin tuck каждые 1–2 часа за компьютером.</span></div>
+      <div class="tip-row"><span class="tip-i">⚠</span><span class="tip-t">Асимметрия: всегда начинай со слабой стороны.</span></div>
+    </div>`;
+}
+
+// ── MAIN RENDER ──────────────────────────────────────────────
+function renderAll(){
+  const td=today(), cur=addD(td,offset), wd=cur.getDay();
+  const mode=getCurrentMode(cur), isShift=mode==='shift', isG=!isShift&&GYM.includes(wd);
+  // Header
+  document.getElementById('hdr-date').textContent=cur.getDate()+' '+MONTHS[cur.getMonth()]+' '+cur.getFullYear();
+  document.getElementById('hdr-wd').textContent=DAYS[wd];
+  const pill=document.getElementById('mode-pill');
+  pill.className='mode-pill '+(isShift?'shift':'gym');
+  pill.textContent=isShift?'🏕 Вахта':'🏋 Зал';
+  // Week strip
+  const mon=new Date(cur); mon.setDate(cur.getDate()-((cur.getDay()+6)%7));
+  let sh='';
+  for(let i=0;i<7;i++){
+    const d=addD(mon,i),iC=same(d,cur),dMode=getCurrentMode(d);
+    const iDG=dMode==='gym'&&GYM.includes(d.getDay()),iDS=dMode==='shift';
+    const tag=iDG?TRAINS[trainIdx(d)].short:iDS?'вахта':'';
+    const diff=Math.round((d-td)/86400000);
+    sh+=`<div class="dp ${iC?'cur':iDG?'gym':iDS?'shift-day':''}" onclick="setOffset(${diff});" style="cursor:pointer">
+      <div class="dn">${DAYS[d.getDay()]}</div>
+      <div class="dd">${d.getDate()}</div>
+      <div class="dt" style="${iDS?'color:rgba(230,126,34,.7)':''}">${tag}</div>
+    </div>`;
+  }
+  document.getElementById('week-strip').innerHTML=sh;
+  // Render current screen
+  if(currentScreen==='today')     renderToday();
+  if(currentScreen==='nutrition') renderNutrition();
+  if(currentScreen==='tasks')     renderTasks();
+  if(currentScreen==='progress')  renderProgress();
+  if(currentScreen==='more')      renderMore();
+}
+
+function renderToday(){
+  const td=today(), cur=addD(td,offset), wd=cur.getDay();
+  const mode=getCurrentMode(cur), isShift=mode==='shift', isG=!isShift&&GYM.includes(wd);
+  const mac=isShift?{k:2100,p:120,f:65,c:240,fib:25}:isG?{k:2500,p:135,f:75,c:320,fib:35}:{k:2200,p:130,f:70,c:260,fib:30};
+  let html='';
+
+  // Countdown
+  const cnt=daysUntilChange(cur);
+  if(cnt) html+=`<div class="countdown-bar"><span class="cd-bar-lbl">До смены режима</span><span class="cd-bar-val">${cnt}</span></div>`;
+
+  // Nav row
+  html+=`<div style="display:flex;gap:8px;margin-bottom:10px">
+    <button class="icon-btn" style="width:auto;padding:0 12px;font-size:13px" onclick="shiftDay(-1)">&#8592; вчера</button>
+    <button class="icon-btn" style="flex:1;font-size:13px${offset===0?';background:rgba(46,117,182,.2);border-color:rgba(46,117,182,.4);color:#85B7EB':''}" onclick="shiftDay(0)">сегодня</button>
+    <button class="icon-btn" style="width:auto;padding:0 12px;font-size:13px" onclick="shiftDay(1)">завтра &#8594;</button>
+  </div>`;
+
+  // Training card
+  if(isShift){
+    const vDay=getVakhtaTrainDay(cur);
+    if(vDay){
+      const vt=VAKHTA[vDay];
+      const exPreview=vt.exercises.slice(0,4).map(e=>`<div class="ex-row"><div class="ex-dot" style="background:${vt.color}"></div><span>${e.n}</span><span class="ex-sets">${e.s}</span></div>`).join('');
+      html+=`<div class="card train-card" style="--tc:${vt.color}" onclick="openTrainSheet({type:'vakhta',vType:'${vDay}'})">
+        <div class="card-lbl">Вахта — тренировка ${vDay} · нажми для деталей</div>
+        <div class="card-title" style="color:${vt.color}">${vt.name}</div>
+        <div class="train-muscles">${vt.muscles.map(m=>`<span class="mtag">${m}</span>`).join('')}</div>
+        ${exPreview}
+        ${vt.exercises.length>4?`<div class="card-hint">и ещё ${vt.exercises.length-4} упражнений...</div>`:''}
+        <div class="card-hint">ℹ Нажми — разминка, техника, заминка</div>
+      </div>`;
+    } else {
+      html+=`<div class="card rest-card"><div class="rest-title" style="color:#EF9F27">🏕 Вахта — отдых</div><div class="rest-sub">PRI · восстановление · прогулка</div></div>`;
+    }
+  } else if(isG){
+    const ti=trainIdx(cur),t=TRAINS[ti];
+    const exPreview=t.exercises.slice(0,5).map(e=>`<div class="ex-row"><div class="ex-dot" style="background:${t.color}"></div><span>${e.n}</span><span class="ex-sets">${e.s}</span></div>`).join('');
+    html+=`<div class="card train-card" style="--tc:${t.color}" onclick="openTrainSheet({type:'gym',idx:${ti}})">
+      <div class="card-lbl">Тренировка · нажми для деталей</div>
+      <div class="card-title">${t.name}</div>
+      <div class="train-muscles">${t.muscles.map(m=>`<span class="mtag">${m}</span>`).join('')}</div>
+      ${exPreview}
+      ${t.exercises.length>5?`<div class="card-hint">и ещё ${t.exercises.length-5} упражнений...</div>`:''}
+      <div class="card-hint">ℹ Нажми — разминка, техника, заминка</div>
+    </div>`;
+  } else {
+    const tr=[{i:'🍽',t:'Меньше углеводов (260г). Белок 130г.'},{i:'💻',t:'Chin tuck каждые 1–2 часа.'},{i:'🧘',t:'PRI утром 10 мин.'}];
+    html+=`<div class="card rest-card"><div class="rest-title">Отдых</div><div class="rest-sub">PRI · chin tuck · лёгкая активность</div></div>`;
+    html+=`<div class="card">${tr.map(tip=>`<div class="tip-row"><span class="tip-i">${tip.i}</span><span class="tip-t">${tip.t}</span></div>`).join('')}</div>`;
+  }
+
+  // Goals
+  html+=`<div class="card"><div class="card-lbl">Отметить выполнение</div><div class="goals-wrap" id="goals-chips"></div></div>`;
+
+  // Macros summary
+  html+=`<div class="card"><div class="card-lbl">Калории на день</div>
+    <div class="macros-row">
+      <div class="mac-box"><div class="mac-val">${mac.k}</div><div class="mac-lbl">ккал</div></div>
+      <div class="mac-box"><div class="mac-val">${mac.p}г</div><div class="mac-lbl">белок</div></div>
+      <div class="mac-box"><div class="mac-val">${mac.f}г</div><div class="mac-lbl">жиры</div></div>
+      <div class="mac-box"><div class="mac-val">${mac.c}г</div><div class="mac-lbl">углев.</div></div>
+      <div class="mac-box"><div class="mac-val">${mac.fib}г</div><div class="mac-lbl">клетч.</div></div>
+    </div>
+  </div>`;
+
+  document.getElementById('today-content').innerHTML=html;
+  renderGoals();
+}
+
+function renderNutrition(){
+  const cur=addD(today(),offset);
+  const meals=getMealsForDay(cur);
+  const mode=getCurrentMode(cur),isG=mode==='gym'&&GYM.includes(cur.getDay());
+  const mac=mode==='shift'?{k:2100,p:120,f:65,c:240,fib:25}:isG?{k:2500,p:135,f:75,c:320,fib:35}:{k:2200,p:130,f:70,c:260,fib:30};
+  const cards=meals.map((m,i)=>`
+    <div class="meal-card" onclick="openMealSheet(${i})">
+      <div class="meal-time">${m.t} · ${m.time||''}</div>
+      <div class="meal-food">${m.f}</div>
+      <div class="meal-kcal">${m.k} ккал</div>
+    </div>`).join('');
+  document.getElementById('nutrition-content').innerHTML=`
+    <div class="card">
+      <div class="card-lbl">Приёмы пищи — нажми для деталей и граммовки</div>
+      <div class="meal-grid">${cards}</div>
+      <div class="macros-row">
+        <div class="mac-box"><div class="mac-val">${mac.k}</div><div class="mac-lbl">ккал</div></div>
+        <div class="mac-box"><div class="mac-val">${mac.p}г</div><div class="mac-lbl">белок</div></div>
+        <div class="mac-box"><div class="mac-val">${mac.f}г</div><div class="mac-lbl">жиры</div></div>
+        <div class="mac-box"><div class="mac-val">${mac.c}г</div><div class="mac-lbl">углев.</div></div>
+        <div class="mac-box"><div class="mac-val">${mac.fib}г</div><div class="mac-lbl">клетч.</div></div>
+      </div>
+    </div>`;
+}
+
+
+// ========== УВЕДОМЛЕНИЯ О ПРИЁМАХ ПИЩИ ==========
+
+function checkMealTimeBySchedule() {
+  if (localStorage.getItem('mealNotify') === 'false') return;
+  
+  const now = new Date();
+  const todayKey = dateKey(now);
+  
+  if (lastNotifiedDate !== todayKey) {
+    lastNotifiedDate = todayKey;
+    localStorage.setItem('mealNotifiedDate', todayKey);
+  }
+  
+  const alreadyNotified = localStorage.getItem('mealNotified_' + todayKey) || '';
+  const curDate = today();
+  const meals = getMealsForDay(curDate);
+  
+  if (!meals || meals.length === 0) return;
+  
+  meals.forEach((meal, idx) => {
+    if (!meal.time) return;
+    
+    const notifyKey = `${idx}_${meal.time}`;
+    if (alreadyNotified.includes(notifyKey)) return;
+    
+    const [hours, minutes] = meal.time.split(':').map(Number);
+    if (isNaN(hours)) return;
+    
+    const mealTime = new Date(now);
+    mealTime.setHours(hours, minutes, 0, 0);
+    
+    if (mealTime < now) return;
+    
+    const isLastMeal = idx === meals.length - 1;
+    const leadMinutes = isLastMeal ? 15 : 30;
+    
+    const notifyTime = new Date(mealTime);
+    notifyTime.setMinutes(mealTime.getMinutes() - leadMinutes);
+    
+    const diff = Math.abs(now - notifyTime);
+    if (diff < 60000) {
+      sendMealNotification(meal.t, meal.f, leadMinutes);
+      const newNotified = alreadyNotified ? alreadyNotified + ',' + notifyKey : notifyKey;
+      localStorage.setItem('mealNotified_' + todayKey, newNotified);
+    }
+  });
+}
+
+function sendMealNotification(mealName, mealFood, leadMinutes) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  
+  let emoji = '🍽️';
+  if (mealName.includes('Завтрак')) emoji = '☀️';
+  else if (mealName.includes('Перекус')) emoji = '🍎';
+  else if (mealName.includes('Обед')) emoji = '🥗';
+  else if (mealName.includes('Ужин')) emoji = '🌙';
+  
+  const title = `${emoji} ${mealName} через ${leadMinutes} минут!`;
+  let body = `Приготовься к приёму пищи.`;
+  if (mealFood) {
+    const shortFood = mealFood.length > 65 ? mealFood.substring(0, 62) + '...' : mealFood;
+    body = `Приготовься к приёму пищи.\n🍽️ ${shortFood}`;
+  }
+  
+  new Notification(title, { body });
+}
+
+// ========== УВЕДОМЛЕНИЯ О ТРЕНИРОВКАХ ==========
+
+function checkWorkoutNotification() {
+  if (localStorage.getItem('workoutNotify') === 'false') return;
+  
+  const now = new Date();
+  const todayKey = dateKey(now);
+  const curDate = today();
+  const mode = getCurrentMode(curDate);
+  
+  const savedDate = localStorage.getItem('workoutNotifiedDate');
+  if (savedDate !== todayKey) {
+    workoutNotifiedToday = false;
+    localStorage.setItem('workoutNotifiedDate', todayKey);
+  }
+  
+  if (workoutNotifiedToday) return;
+  
+  let hasWorkout = false;
+  let workoutType = '';
+  
+  if (mode === 'shift') {
+    const vDay = getVakhtaTrainDay(curDate);
+    if (vDay) {
+      hasWorkout = true;
+      workoutType = 'вахта';
+    }
+  } else if (GYM.includes(curDate.getDay())) {
+    hasWorkout = true;
+    workoutType = 'зал';
+  }
+  
+  if (!hasWorkout) return;
+  
+  const currentHour = now.getHours();
+  if (currentHour >= 12) return;
+  
+  const shouldNotify = (currentHour >= 7 && currentHour <= 9);
+  
+  if (shouldNotify) {
+    sendWorkoutNotification(workoutType);
+    workoutNotifiedToday = true;
+    localStorage.setItem('workoutNotified_' + todayKey, '1');
+  } else if (currentHour < 7) {
+    const targetTime = new Date(now);
+    targetTime.setHours(7, 0, 0, 0);
+    const delay = targetTime.getTime() - now.getTime();
+    
+    if (delay > 0 && delay < 3600000) {
+      setTimeout(() => {
+        if (!workoutNotifiedToday) {
+          sendWorkoutNotification(workoutType);
+          workoutNotifiedToday = true;
+          localStorage.setItem('workoutNotified_' + todayKey, '1');
+        }
+      }, delay);
+    }
+  }
+}
+
+function sendWorkoutNotification(workoutType) {
+  if (!("Notification" in window)) return;
+  if (Notification.permission !== "granted") return;
+  
+  const emoji = workoutType === 'вахта' ? '🏕️' : '🏋️';
+  new Notification(`${emoji} Сегодня тренировка!`, {
+    body: 'Не забудь подготовить форму и воду'
+  });
+}
+
+// ========== ПЕРЕКЛЮЧАТЕЛИ В НАСТРОЙКАХ ==========
+
+function addMealNotifyToggle() {
+  const moreContent = document.getElementById('more-content');
+  if (!moreContent || document.getElementById('meal-notify-card')) return;
+  
+  const enabled = localStorage.getItem('mealNotify') !== 'false';
+  const card = document.createElement('div');
+  card.id = 'meal-notify-card';
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-lbl">🔔 Напоминания о приёмах пищи</div>
+    <div style="display:flex; align-items:center; justify-content:space-between">
+      <span style="font-size:13px">Уведомления за 30 минут (последний приём — за 15)</span>
+      <label style="position:relative; display:inline-block; width:44px; height:24px;">
+        <input type="checkbox" id="meal-notify-toggle" ${enabled ? 'checked' : ''} style="opacity:0; width:0; height:0;">
+        <span style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background-color:${enabled ? 'var(--accent)' : 'var(--border)'}; transition:.2s; border-radius:24px;"></span>
+        <span style="position:absolute; content:""; height:18px; width:18px; left:${enabled ? '23px' : '3px'}; bottom:3px; background-color:white; transition:.2s; border-radius:50%;"></span>
+      </label>
+    </div>
+    <div style="font-size:11px; color:var(--text3); margin-top:8px">📍 Уведомления работают, пока открыта страница<br>🔔 Времена берутся из меню на сегодня</div>
+  `;
+  
+  const toggle = card.querySelector('#meal-notify-toggle');
+  const sliderSpan = card.querySelector('span[style*="position:absolute; cursor:pointer"]');
+  const knobSpan = card.querySelector('span[style*="position:absolute; content"]');
+  
+  toggle.addEventListener('change', (e) => {
+    const isEnabled = e.target.checked;
+    localStorage.setItem('mealNotify', isEnabled);
+    if (sliderSpan) sliderSpan.style.backgroundColor = isEnabled ? 'var(--accent)' : 'var(--border)';
+    if (knobSpan) knobSpan.style.left = isEnabled ? '23px' : '3px';
+    if (!isEnabled) {
+      const todayKey = dateKey(today());
+      localStorage.removeItem('mealNotified_' + todayKey);
+    }
+  });
+  
+  const firstCard = moreContent.querySelector('.card');
+  if (firstCard) {
+    moreContent.insertBefore(card, firstCard);
+  } else {
+    moreContent.appendChild(card);
+  }
+}
+
+function addWorkoutNotifyToggle() {
+  const moreContent = document.getElementById('more-content');
+  if (!moreContent || document.getElementById('workout-notify-card')) return;
+  
+  const enabled = localStorage.getItem('workoutNotify') !== 'false';
+  const card = document.createElement('div');
+  card.id = 'workout-notify-card';
+  card.className = 'card';
+  card.innerHTML = `
+    <div class="card-lbl">💪 Напоминания о тренировках</div>
+    <div style="display:flex; align-items:center; justify-content:space-between">
+      <span style="font-size:13px">Уведомление утром в день тренировки (7:00–9:00)</span>
+      <label style="position:relative; display:inline-block; width:44px; height:24px;">
+        <input type="checkbox" id="workout-notify-toggle" ${enabled ? 'checked' : ''} style="opacity:0; width:0; height:0;">
+        <span style="position:absolute; cursor:pointer; top:0; left:0; right:0; bottom:0; background-color:${enabled ? 'var(--accent)' : 'var(--border)'}; transition:.2s; border-radius:24px;"></span>
+        <span style="position:absolute; content:""; height:18px; width:18px; left:${enabled ? '23px' : '3px'}; bottom:3px; background-color:white; transition:.2s; border-radius:50%;"></span>
+      </label>
+    </div>
+    <div style="font-size:11px; color:var(--text3); margin-top:8px">📍 Приходит один раз утром, если сегодня тренировка</div>
+  `;
+  
+  const toggle = card.querySelector('#workout-notify-toggle');
+  const sliderSpan = card.querySelector('span[style*="position:absolute; cursor:pointer"]');
+  const knobSpan = card.querySelector('span[style*="position:absolute; content"]');
+  
+  toggle.addEventListener('change', (e) => {
+    const isEnabled = e.target.checked;
+    localStorage.setItem('workoutNotify', isEnabled);
+    if (sliderSpan) sliderSpan.style.backgroundColor = isEnabled ? 'var(--accent)' : 'var(--border)';
+    if (knobSpan) knobSpan.style.left = isEnabled ? '23px' : '3px';
+  });
+  
+  const mealCard = document.getElementById('meal-notify-card');
+  if (mealCard && mealCard.nextSibling) {
+    moreContent.insertBefore(card, mealCard.nextSibling);
+  } else {
+    moreContent.appendChild(card);
+  }
+}
+
+// ========== ЗАПУСК УВЕДОМЛЕНИЙ ==========
+
+// Запрос разрешения на уведомления
+setTimeout(() => {
+  if ("Notification" in window && Notification.permission === "default") {
+    Notification.requestPermission();
+  }
+}, 3000);
+
+// Запуск проверки еды (каждую минуту)
+if (notificationInterval) clearInterval(notificationInterval);
+notificationInterval = setInterval(checkMealTimeBySchedule, 60000);
+checkMealTimeBySchedule();
+
+// Запуск проверки тренировок
+setTimeout(() => {
+  checkWorkoutNotification();
+  setInterval(checkWorkoutNotification, 600000);
+}, 5000);
+
+// Подключаем переключатели в экран "Ещё"
+const originalRenderMore = renderMore;
+renderMore = function() {
+  originalRenderMore();
+  addMealNotifyToggle();
+  addWorkoutNotifyToggle();
+};
+
+// ── INIT ─────────────────────────────────────────────────────
+loadState();
+tick(); setInterval(tick,30000);
+renderAll();
+</script>
+<!-- Тестовая кнопка уведомлений -->
+<div style="position:fixed; bottom:130px; right:10px; z-index:9999;">
+  <button id="testNotifyBtn" style="background:var(--accent); color:white; border:none; border-radius:30px; padding:12px 16px; font-size:14px; font-weight:bold; box-shadow:0 2px 10px rgba(0,0,0,0.3); cursor:pointer; width:auto;">
+    🔔 ТЕСТ УВЕДОМЛЕНИЯ
+  </button>
+</div>
+
+<script>
+  // Тестовая кнопка для проверки уведомлений
+  const testBtn = document.getElementById('testNotifyBtn');
+  if (testBtn) {
+    testBtn.onclick = function() {
+      console.log('Тестовая кнопка нажата');
+      
+      // Проверяем поддержку уведомлений
+      if (!("Notification" in window)) {
+        alert("Ваш браузер не поддерживает уведомления");
+        return;
+      }
+      
+      // Если разрешение уже есть — показываем уведомление
+      if (Notification.permission === "granted") {
+        new Notification("🔔 Тест уведомления", {
+          body: "Если вы это видите — уведомления работают!",
+          icon: "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%232E75B6'%3E%3Cpath d='M12 2C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2z'/%3E%3C/svg%3E"
+        });
+      } 
+      // Если разрешение не запрошено — запрашиваем
+      else if (Notification.permission === "default") {
+        Notification.requestPermission().then(function(permission) {
+          if (permission === "granted") {
+            new Notification("✅ Разрешение получено!", {
+              body: "Теперь уведомления будут приходить"
+            });
+            // Также проверяем уведомления о еде сразу
+            checkMealTimeBySchedule();
+          } else {
+            alert("Вы не разрешили уведомления. Пожалуйста, разрешите в настройках браузера.");
+          }
+        });
+      } 
+      // Если разрешение запрещено
+      else {
+        alert("Уведомления запрещены. Разрешите их в настройках браузера (нажмите на замок в адресной строке)");
+      }
+    };
+  }
+  
+  // Также добавим кнопку в консоль для отладки
+  console.log('Тестовая кнопка добавлена. Нажмите на кнопку "🔔 ТЕСТ УВЕДОМЛЕНИЯ" в правом нижнем углу');
+  
+  // Выведем в консоль сегодняшнее меню с временами
+  const todayMeals = getMealsForDay(today());
+  console.log('Сегодняшнее меню с временами:', todayMeals.map(m => ({name: m.t, time: m.time})));
+</script>
+</body>
+</html>
